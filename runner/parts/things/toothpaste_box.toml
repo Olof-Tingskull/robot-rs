@@ -1,0 +1,15 @@
+# toothpaste box: box, 150 x 35 x 30 mm, 100 g.
+
+[material.toothpaste_box]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "toothpaste_box"
+shape = "box"
+half = [0.075, 0.0175, 0.015]
+pos = [0.0, 0.0, 0.015]
+mass = 0.1
+material = "toothpaste_box"
+color = "#34d399"

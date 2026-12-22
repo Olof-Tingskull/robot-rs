@@ -1,0 +1,16 @@
+# macaron: round, 45 x 45 x 20 mm, 20 g.
+
+[material.macaron]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.0001
+
+[[body]]
+name = "macaron"
+shape = "ellipsoid"
+radii = [0.0225, 0.0225, 0.01]
+pos = [0.0, 0.0, 0.01]
+mass = 0.02
+material = "macaron"
+color = "#fbbf24"

@@ -1,0 +1,18 @@
+# paper towel roll: cylinder, lying, 100 x 230 mm, 165 g.
+
+[material.paper_towel_roll]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.0005
+
+[[body]]
+name = "paper_towel_roll"
+shape = "cylinder"
+radius = 0.05
+half_height = 0.115
+pos = [0.0, 0.0, 0.05]
+axis_angle_deg = [1.0, 0.0, 0.0, 90.0]
+mass = 0.165
+material = "paper_towel_roll"
+color = "#38bdf8"

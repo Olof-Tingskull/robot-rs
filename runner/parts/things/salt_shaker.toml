@@ -1,0 +1,16 @@
+# salt shaker: cylinder, standing, 36 x 85 mm, 100 g.
+
+[material.salt_shaker]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "salt_shaker"
+shape = "cylinder"
+radius = 0.018
+half_height = 0.0425
+pos = [0.0, 0.0, 0.0425]
+mass = 0.1
+material = "salt_shaker"
+color = "#38bdf8"

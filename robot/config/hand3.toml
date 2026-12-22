@@ -1,0 +1,605 @@
+# Exact Hand 3 model from hand-sim/model/hand.xml + human_tips_hard (flat fingers & thumb)
+# + robot/hardware/hand/flat/hand.toml (0.77x thumb scale, Hand 3 motor strengths).
+#
+# Exact hand.xml coordinate frame:
+# - wrist origin at [0, 0, 0]
+# - +X out of the palm face (palm face at x = +0.0125 m)
+# - -Z along the 4 fingers (knuckles at z = -0.085 m)
+# -  Y across the palm (index at -0.030, little at +0.030)
+
+[model]
+name = "hand3_real"
+
+[material.glove]
+friction = 1.20
+restitution = 0.0
+priority = 2
+twist_friction = 0.0060
+rolling_friction = 0.0015
+# Implicit Hunt-Crossley soft-tissue fingertip cushion (depth-coupled twist/roll + shear drag):
+soft_pad = { stiffness = 450000.0, damping = 4.0, patch_radius_m = 0.014, tissue_twist_gain = 2.0, tissue_roll_gain = 1.2, shear_damping = 3.0 }
+
+# ---- Palm (flat plate: 25 mm thick X, 80 mm wide Y, 85 mm tall Z) ----
+
+[[body]]
+name = "palm"
+kind = "static"
+shape = "box"
+half = [0.0125, 0.040, 0.0425]
+pos = [0.0, 0.0, -0.0425]
+material = "glove"
+group = 2
+mask = 1
+color = "#64748b"
+
+# ---- Index Finger (y = -0.030, knuckles z = -0.085) ----
+
+[[body]]
+name = "index_spread_hub"
+kind = "carrier"
+pos = [0.0, -0.030, -0.085]
+mass = 0.008
+inertia = 0.0001
+
+[[joint]]
+name = "index_spread"
+kind = "hinge"
+parent = "palm"
+child = "index_spread_hub"
+anchor = [0.0, -0.030, -0.085]
+axis = [-1.0, 0.0, 0.0]
+limits = [-0.4, 0.4]
+damping = 0.05
+
+[[body]]
+name = "index_1"
+shape = "box"
+half = [0.0045, 0.008, 0.023159]
+pos = [0.0035, -0.030, -0.108159]
+mass = 0.005659
+material = "glove"
+group = 2
+mask = 1
+color = "#e07a38"
+
+[[joint]]
+name = "index_1"
+kind = "hinge"
+parent = "index_spread_hub"
+child = "index_1"
+anchor = [0.0, -0.030, -0.085]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 90.0]
+stiffness = 0.01
+damping = 0.025
+
+[[body]]
+name = "index_2"
+shape = "box"
+half = [0.0045, 0.008, 0.0156725]
+pos = [0.0035, -0.030, -0.1469905]
+mass = 0.003829
+material = "glove"
+group = 2
+mask = 1
+color = "#e07a38"
+
+[[joint]]
+name = "index_2"
+kind = "hinge"
+parent = "index_1"
+child = "index_2"
+anchor = [0.0, -0.030, -0.131318]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 100.0]
+stiffness = 0.015
+damping = 0.025
+
+[[body]]
+name = "index_3"
+shape = "box"
+half = [0.0045, 0.008, 0.0120305]
+pos = [0.0035, -0.030, -0.1746935]
+mass = 0.002512
+material = "glove"
+group = 2
+mask = 1
+color = "#f43f5e"
+
+[[joint]]
+name = "index_3"
+kind = "hinge"
+parent = "index_2"
+child = "index_3"
+anchor = [0.0, -0.030, -0.162663]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 80.0]
+stiffness = 0.02
+damping = 0.025
+
+# ---- Middle Finger (y = -0.010) ----
+
+[[body]]
+name = "middle_spread_hub"
+kind = "carrier"
+pos = [0.0, -0.010, -0.085]
+mass = 0.008
+inertia = 0.0001
+
+[[joint]]
+name = "middle_spread"
+kind = "hinge"
+parent = "palm"
+child = "middle_spread_hub"
+anchor = [0.0, -0.010, -0.085]
+axis = [-1.0, 0.0, 0.0]
+limits = [-0.4, 0.4]
+damping = 0.05
+
+[[body]]
+name = "middle_1"
+shape = "box"
+half = [0.0045, 0.008, 0.023159]
+pos = [0.0035, -0.010, -0.108159]
+mass = 0.005659
+material = "glove"
+group = 2
+mask = 1
+color = "#e07a38"
+
+[[joint]]
+name = "middle_1"
+kind = "hinge"
+parent = "middle_spread_hub"
+child = "middle_1"
+anchor = [0.0, -0.010, -0.085]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 90.0]
+stiffness = 0.01
+damping = 0.025
+
+[[body]]
+name = "middle_2"
+shape = "box"
+half = [0.0045, 0.008, 0.0156725]
+pos = [0.0035, -0.010, -0.1469905]
+mass = 0.003829
+material = "glove"
+group = 2
+mask = 1
+color = "#e07a38"
+
+[[joint]]
+name = "middle_2"
+kind = "hinge"
+parent = "middle_1"
+child = "middle_2"
+anchor = [0.0, -0.010, -0.131318]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 100.0]
+stiffness = 0.015
+damping = 0.025
+
+[[body]]
+name = "middle_3"
+shape = "box"
+half = [0.0045, 0.008, 0.0120305]
+pos = [0.0035, -0.010, -0.1746935]
+mass = 0.002512
+material = "glove"
+group = 2
+mask = 1
+color = "#f43f5e"
+
+[[joint]]
+name = "middle_3"
+kind = "hinge"
+parent = "middle_2"
+child = "middle_3"
+anchor = [0.0, -0.010, -0.162663]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 80.0]
+stiffness = 0.02
+damping = 0.025
+
+# ---- Ring Finger (y = +0.010) ----
+
+[[body]]
+name = "ring_spread_hub"
+kind = "carrier"
+pos = [0.0, 0.010, -0.085]
+mass = 0.008
+inertia = 0.0001
+
+[[joint]]
+name = "ring_spread"
+kind = "hinge"
+parent = "palm"
+child = "ring_spread_hub"
+anchor = [0.0, 0.010, -0.085]
+axis = [-1.0, 0.0, 0.0]
+limits = [-0.4, 0.4]
+damping = 0.05
+
+[[body]]
+name = "ring_1"
+shape = "box"
+half = [0.0045, 0.008, 0.023159]
+pos = [0.0035, 0.010, -0.108159]
+mass = 0.005659
+material = "glove"
+group = 2
+mask = 1
+color = "#e07a38"
+
+[[joint]]
+name = "ring_1"
+kind = "hinge"
+parent = "ring_spread_hub"
+child = "ring_1"
+anchor = [0.0, 0.010, -0.085]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 90.0]
+stiffness = 0.01
+damping = 0.025
+
+[[body]]
+name = "ring_2"
+shape = "box"
+half = [0.0045, 0.008, 0.0156725]
+pos = [0.0035, 0.010, -0.1469905]
+mass = 0.003829
+material = "glove"
+group = 2
+mask = 1
+color = "#e07a38"
+
+[[joint]]
+name = "ring_2"
+kind = "hinge"
+parent = "ring_1"
+child = "ring_2"
+anchor = [0.0, 0.010, -0.131318]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 100.0]
+stiffness = 0.015
+damping = 0.025
+
+[[body]]
+name = "ring_3"
+shape = "box"
+half = [0.0045, 0.008, 0.0120305]
+pos = [0.0035, 0.010, -0.1746935]
+mass = 0.002512
+material = "glove"
+group = 2
+mask = 1
+color = "#f43f5e"
+
+[[joint]]
+name = "ring_3"
+kind = "hinge"
+parent = "ring_2"
+child = "ring_3"
+anchor = [0.0, 0.010, -0.162663]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 80.0]
+stiffness = 0.02
+damping = 0.025
+
+# ---- Little Finger (y = +0.030) ----
+
+[[body]]
+name = "little_spread_hub"
+kind = "carrier"
+pos = [0.0, 0.030, -0.085]
+mass = 0.008
+inertia = 0.0001
+
+[[joint]]
+name = "little_spread"
+kind = "hinge"
+parent = "palm"
+child = "little_spread_hub"
+anchor = [0.0, 0.030, -0.085]
+axis = [-1.0, 0.0, 0.0]
+limits = [-0.4, 0.4]
+damping = 0.05
+
+[[body]]
+name = "little_1"
+shape = "box"
+half = [0.0045, 0.008, 0.023159]
+pos = [0.0035, 0.030, -0.108159]
+mass = 0.005659
+material = "glove"
+group = 2
+mask = 1
+color = "#e07a38"
+
+[[joint]]
+name = "little_1"
+kind = "hinge"
+parent = "little_spread_hub"
+child = "little_1"
+anchor = [0.0, 0.030, -0.085]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 90.0]
+stiffness = 0.01
+damping = 0.025
+
+[[body]]
+name = "little_2"
+shape = "box"
+half = [0.0045, 0.008, 0.0156725]
+pos = [0.0035, 0.030, -0.1469905]
+mass = 0.003829
+material = "glove"
+group = 2
+mask = 1
+color = "#e07a38"
+
+[[joint]]
+name = "little_2"
+kind = "hinge"
+parent = "little_1"
+child = "little_2"
+anchor = [0.0, 0.030, -0.131318]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 100.0]
+stiffness = 0.015
+damping = 0.025
+
+[[body]]
+name = "little_3"
+shape = "box"
+half = [0.0045, 0.008, 0.0120305]
+pos = [0.0035, 0.030, -0.1746935]
+mass = 0.002512
+material = "glove"
+group = 2
+mask = 1
+color = "#f43f5e"
+
+[[joint]]
+name = "little_3"
+kind = "hinge"
+parent = "little_2"
+child = "little_3"
+anchor = [0.0, 0.030, -0.162663]
+axis = [0.0, -1.0, 0.0]
+limits_deg = [0.0, 80.0]
+stiffness = 0.02
+damping = 0.025
+
+# ---- Exact hand.xml Thumb (0.77x Hand 3 scale, skewed joints!) ----
+
+[[body]]
+name = "thumb_swing_hub"
+kind = "carrier"
+pos = [0.004426, -0.0189, -0.014303]
+mass = 0.0024
+inertia = 0.0001
+
+[[joint]]
+name = "thumb_swing"
+kind = "hinge"
+parent = "palm"
+child = "thumb_swing_hub"
+anchor = [0.004426, -0.0189, -0.014303]
+axis = [1.0, 0.0, 0.0]
+limits_deg = [-10.0, 130.0]
+damping = 0.06
+
+[[body]]
+name = "thumb_lift_hub"
+kind = "carrier"
+pos = [0.004426, -0.0189, -0.014303]
+mass = 0.0024
+inertia = 0.0001
+
+[[joint]]
+name = "thumb_lift"
+kind = "hinge"
+parent = "thumb_swing_hub"
+child = "thumb_lift_hub"
+anchor = [0.004426, -0.0189, -0.014303]
+axis = [0.0, -0.822589886203774, 0.5686351019021443]
+limits_deg = [-10.0, 90.0]
+damping = 0.06
+
+[[body]]
+name = "thumb_1"
+shape = "box"
+half = [0.005, 0.010, 0.020556]
+pos = [0.007691, -0.028688, -0.032526]
+quat = [0.283826, 0.90972, 0.289319, -0.090265]
+mass = 0.008955
+material = "glove"
+group = 2
+mask = 1
+color = "#fbbf24"
+
+[[joint]]
+name = "thumb_roll"
+kind = "hinge"
+parent = "thumb_lift_hub"
+child = "thumb_1"
+anchor = [0.004426, -0.0189, -0.014303]
+axis = [0.0, -0.5686351019021443, -0.822589886203774]
+limits = [-2.5, 1.0]
+damping = 0.06
+
+[[body]]
+name = "thumb_2"
+shape = "box"
+half = [0.005, 0.010, 0.015701]
+pos = [0.007691, -0.049306, -0.062352]
+quat = [0.283826, 0.90972, 0.289319, -0.090265]
+mass = 0.006840
+material = "glove"
+group = 2
+mask = 1
+color = "#fbbf24"
+
+[[joint]]
+name = "thumb_2"
+kind = "hinge"
+parent = "thumb_1"
+child = "thumb_2"
+anchor = [0.004426, -0.042278, -0.048122]
+axis = [0.5776368310226604, -0.671475086291058, 0.4641733511701363]
+limits_deg = [0.0, 90.0]
+stiffness = 0.01
+damping = 0.025
+
+[[body]]
+name = "thumb_3"
+shape = "box"
+half = [0.005, 0.010, 0.014551]
+pos = [0.007691, -0.066508, -0.087237]
+quat = [0.283826, 0.90972, 0.289319, -0.090265]
+mass = 0.005467
+material = "glove"
+group = 2
+mask = 1
+color = "#f43f5e"
+
+[[joint]]
+name = "thumb_3"
+kind = "hinge"
+parent = "thumb_2"
+child = "thumb_3"
+anchor = [0.004426, -0.060135, -0.073954]
+axis = [0.5776368310226604, -0.671475086291058, 0.4641733511701363]
+limits_deg = [0.0, 90.0]
+stiffness = 0.015
+damping = 0.025
+
+# ---- Linear Pull-Only Tendons (whiffletree differential) ----
+
+[[tendon]]
+name = "fingers_base"
+joints = [
+  { name = "index_1", arm = 0.00225 },
+  { name = "middle_1", arm = 0.00225 },
+  { name = "ring_1", arm = 0.00225 },
+  { name = "little_1", arm = 0.00225 },
+]
+stiffness = 4000.0
+damping = 20.0
+max_force = 600.0
+max_speed = 0.06
+overdrive = 0.010
+
+[[tendon]]
+name = "fingers_tips"
+joints = [
+  { name = "index_2", arm = 0.00175 },
+  { name = "index_3", arm = 0.00125 },
+  { name = "middle_2", arm = 0.00175 },
+  { name = "middle_3", arm = 0.00125 },
+  { name = "ring_2", arm = 0.00175 },
+  { name = "ring_3", arm = 0.00125 },
+  { name = "little_2", arm = 0.00175 },
+  { name = "little_3", arm = 0.00125 },
+]
+stiffness = 4000.0
+damping = 20.0
+max_force = 320.0
+max_speed = 0.06
+overdrive = 0.010
+
+[[tendon]]
+name = "thumb_flex"
+joints = [
+  { name = "thumb_2", arm = 0.008 },
+  { name = "thumb_3", arm = 0.006 },
+]
+stiffness = 4000.0
+damping = 20.0
+max_force = 120.0
+max_speed = 0.06
+overdrive = 0.010
+
+# ---- Position Servos (implicit CFM damping lives in each joint) ----
+
+[[servo]]
+name = "index_spread"
+joint = "index_spread"
+kp = 3.0
+kd = 0.0
+max_torque = 0.6
+limits_deg = [0.0, 20.0]
+
+[[servo]]
+name = "middle_spread"
+joint = "middle_spread"
+kp = 3.0
+kd = 0.0
+max_torque = 0.6
+
+[[servo]]
+name = "ring_spread"
+joint = "ring_spread"
+kp = 3.0
+kd = 0.0
+max_torque = 0.6
+
+[[servo]]
+name = "little_spread"
+joint = "little_spread"
+kp = 3.0
+kd = 0.0
+max_torque = 0.6
+
+[[servo]]
+name = "thumb_swing"
+joint = "thumb_swing"
+kp = 3.0
+kd = 0.0
+max_torque = 1.0
+limits_deg = [-10.0, 130.0]
+
+[[servo]]
+name = "thumb_lift"
+joint = "thumb_lift"
+kp = 3.0
+kd = 0.0
+max_torque = 1.5
+limits_deg = [-10.0, 90.0]
+
+[[servo]]
+name = "thumb_roll"
+joint = "thumb_roll"
+kp = 2.5
+kd = 0.0
+max_torque = 0.8
+limits = [-2.5, 1.0]
+
+# ---- Polynomial Couplings (exact hand.xml <equality>) ----
+
+[[coupling]]
+name = "middle_spread"
+driver = "index_spread"
+servo = "middle_spread"
+poly = [0.0, 0.3333333333333333]
+
+[[coupling]]
+name = "ring_spread"
+driver = "index_spread"
+servo = "ring_spread"
+poly = [0.0, -0.3333333333333333]
+
+[[coupling]]
+name = "little_spread"
+driver = "index_spread"
+servo = "little_spread"
+poly = [0.0, -1.0]
+
+[[coupling]]
+name = "thumb_roll"
+driver = "thumb_lift"
+servo = "thumb_roll"
+poly = [0.0, -2.2439585555555555, 0.7142741924200322]
+limits = [-2.5, 1.0]

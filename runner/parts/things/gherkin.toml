@@ -1,0 +1,16 @@
+# gherkin: round, 60 x 18 x 18 mm, 15 g.
+
+[material.gherkin]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 9e-5
+
+[[body]]
+name = "gherkin"
+shape = "ellipsoid"
+radii = [0.03, 0.009, 0.009]
+pos = [0.0, 0.0, 0.009]
+mass = 0.015
+material = "gherkin"
+color = "#fbbf24"

@@ -1,0 +1,10 @@
+# A floor.
+
+[material.floor]
+friction = 0.6
+
+[[body]]
+name = "floor"
+kind = "static"
+shape = "plane"
+material = "floor"

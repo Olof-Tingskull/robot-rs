@@ -1,0 +1,16 @@
+# tuna can: cylinder, standing, 86 x 36 mm, 200 g.
+
+[material.tuna_can]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "tuna_can"
+shape = "cylinder"
+radius = 0.043
+half_height = 0.018
+pos = [0.0, 0.0, 0.018]
+mass = 0.2
+material = "tuna_can"
+color = "#38bdf8"

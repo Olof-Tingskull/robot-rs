@@ -1,0 +1,15 @@
+# dice: box, 16 x 16 x 16 mm, 5 g.
+
+[material.dice]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "dice"
+shape = "box"
+half = [0.008, 0.008, 0.008]
+pos = [0.0, 0.0, 0.008]
+mass = 0.005
+material = "dice"
+color = "#34d399"

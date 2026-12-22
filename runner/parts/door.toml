@@ -1,0 +1,30 @@
+# A door on a hinge: a fixed post, a free door, and the joint that binds them.
+
+[material.wood]
+friction = 0.6
+
+[[body]]
+name = "post"
+kind = "static"
+half = [0.015, 0.015, 0.15]
+pos = [0.0, 0.0, 0.15]
+material = "wood"
+color = "#64748b"
+
+[[body]]
+name = "door"
+half = [0.01, 0.10, 0.13]
+pos = [0.0, 0.13, 0.15]
+mass = 0.5
+material = "wood"
+color = "#a78bfa"
+
+[[joint]]
+name = "door_hinge"
+kind = "hinge"
+parent = "post"
+child = "door"
+anchor = [0.0, 0.02, 0.15]
+axis = [0.0, 0.0, 1.0]
+limits_deg = [-95.0, 95.0]
+damping = 0.005

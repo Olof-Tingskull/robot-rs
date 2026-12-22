@@ -1,0 +1,85 @@
+# Clean grip planner & reactive instinct parameters for sim-rs.
+# Every number is shared across all objects — never keyed by object name.
+
+[geometry]
+palm_face_m = 0.0125        # palm front face from wrist X = 0 (hand3.toml)
+knuckles_z_m = -0.085       # finger knuckle Z in hand frame
+finger_r_m = 0.008          # finger half-width / pad offset
+thumb_r_m = 0.009           # thumb half-width / pad offset
+thumb_clear_m = 0.032       # thumb standing out of palm near wrist (0.020 + 0.009 + 0.003)
+edge_y_m = 0.038            # outer finger outer edge across palm (0.030 + 0.008)
+clearance_m = 0.006         # minimum bottom clearance above table
+gap_m = 0.002               # gap between palm face and object on grasp
+standoff_m = 0.115          # side: open hand starts this far back along -X (clears opening thumb)
+lift_height_m = 0.095       # lift target above grasp height
+carry_y_m = 0.120           # carry distance sideways before lowering & placing
+place_clear_m = 0.001       # set object gently on table before opening
+
+[above]
+# Hand frame rotated Ry(+104°): measured FK puts thumb_3 tip at (-0.037, -0.018, -0.073)
+# with normal (-0.94, +0.24, +0.23) facing straight toward index_3 at (-0.124, -0.030, -0.072)
+# with normal (+0.90, 0.00, -0.44) — within 1 mm of level!
+pitch_deg = 104.0
+standoff_z_m = 0.095        # start this far above the grasp height
+thumb_inner_x_m = -0.058    # measured clear of descending thumb_3 slab (-0.048 - tilt margin)
+thumb_tip_drop_m = 0.098    # exact measured drop below wrist at Ry(104°), li=90° (palm_drop 110.8mm - 12.8mm)
+thumb_swing_deg = 5.0
+thumb_start_lift_deg = 90.0
+thumb_min_lift_deg = 62.0   # never swing thumb up into the palm!
+thumb_bend_close = 0.08
+finger_base_close = 0.50    # straight-down wall of fingers
+finger_tip_close = 0.12     # keep fingertips straight so they sweep horizontally
+table_margin_m = 0.003      # guaranteed air gap under thumb_3 & fingertips on descent
+
+[plan]
+gravity_m_s2 = 9.81
+accel_m_s2 = 2.0
+friction_guess = 0.6
+safety = 2.5
+min_touch_n = 0.6
+finger_share = 0.35
+narrow_across_mm = 42.0     # narrow standing objects use FingersFirst so fingers don't trap the thumb
+heavy_thumb_n = 8.0         # heavy objects use FingersFirst so fingers seat cleanly first
+thumb_swing_deg = 15.0      # exact hand-sim side pose (keeps inside pad facing object!)
+thumb_start_lift_deg = 90.0
+thumb_min_lift_deg = 45.0
+thumb_bend_close = 0.45
+wrap_light_n = 3.0
+wrap_heavy_n = 7.0
+heavy_mass_g = 600.0
+
+[timing]
+line_up_m_s = 0.15          # GUESS: how fast the hand goes to stand straight in front of the thing, before it goes in
+pre_open_s = 0.30
+approach_s = 0.60
+close_max_s = 1.40
+settle_s = 0.22
+lift_s = 0.85
+carry_s = 0.80
+lower_s = 0.80
+release_s = 0.70
+retract_s = 0.45
+
+[instinct]
+approach_close_per_s = 1.3  # closing speed before first touch (1/s)
+gain_close_per_ns = 0.25    # proportional closing rate after touch (1/(N*s))
+max_close_per_s = 1.2
+touch_threshold_n = 0.25    # force above which a finger/thumb counts as touching
+touch_band_n = 0.35
+thumb_lower_deg_s = 38.0
+thumb_gain_deg_per_ns = 12.0
+thumb_press_max_deg = 18.0
+
+[levels]
+min_lift_mm = 50.0
+max_tilt_deg = 3.0          # strict final resting tilt for `clean`
+max_carry_tilt_deg = 5.0    # strict peak tilt while lifted/carried for `clean`
+max_carry_slip_mm = 4.0     # max in-hand slip during carry for `clean` (calibrated on tea box)
+max_shove_clean_mm = 6.0    # max pre-lift shove for `clean` (calibrated on toilet roll)
+max_shove_moves_mm = 25.0
+max_place_clean_mm = 8.0    # strict resting place accuracy for `clean`
+max_place_moves_mm = 55.0
+min_thumb_dot = 0.45        # strict pad alignment for `clean`
+min_finger_dot = 0.45
+max_self_pen_mm = 0.1       # zero hand self-penetration for `clean`
+max_joint_gap_mm = 1.5      # strict joint anchor integrity for `clean`

@@ -1,0 +1,15 @@
+# phone: box, 151 x 76 x 12 mm, 230 g.
+
+[material.phone]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "phone"
+shape = "box"
+half = [0.0755, 0.038, 0.006]
+pos = [0.0, 0.0, 0.006]
+mass = 0.23
+material = "phone"
+color = "#34d399"

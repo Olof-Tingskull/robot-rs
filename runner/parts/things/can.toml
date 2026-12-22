@@ -1,0 +1,16 @@
+# can: cylinder, standing, 66 x 122 mm, 350 g.
+
+[material.can]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "can"
+shape = "cylinder"
+radius = 0.033
+half_height = 0.061
+pos = [0.0, 0.0, 0.061]
+mass = 0.35
+material = "can"
+color = "#38bdf8"

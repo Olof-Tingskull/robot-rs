@@ -1,0 +1,15 @@
+# milk carton: box, 70 x 70 x 200 mm, 1050 g.
+
+[material.milk_carton]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "milk_carton"
+shape = "box"
+half = [0.035, 0.035, 0.1]
+pos = [0.0, 0.0, 0.1]
+mass = 1.05
+material = "milk_carton"
+color = "#34d399"

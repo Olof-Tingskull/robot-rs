@@ -1,0 +1,15 @@
+# lipstick box: box, 18 x 18 x 70 mm, 20 g.
+
+[material.lipstick_box]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "lipstick_box"
+shape = "box"
+half = [0.009, 0.009, 0.035]
+pos = [0.0, 0.0, 0.035]
+mass = 0.02
+material = "lipstick_box"
+color = "#34d399"

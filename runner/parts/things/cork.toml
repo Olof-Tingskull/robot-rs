@@ -1,0 +1,16 @@
+# cork: cylinder, standing, 24 x 40 mm, 5 g.
+
+[material.cork]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "cork"
+shape = "cylinder"
+radius = 0.012
+half_height = 0.02
+pos = [0.0, 0.0, 0.02]
+mass = 0.005
+material = "cork"
+color = "#38bdf8"

@@ -1,0 +1,14 @@
+# A tower of boxes and a door, and a ball on its way towards them.
+
+seconds = 3.0
+gravity = [0.0, 0.0, -9.81]
+
+[[add]]
+part = "runner/parts/floor.toml"
+
+[[add]]
+part = "runner/parts/tower.toml"
+
+[[add]]
+part = "runner/parts/door.toml"
+at = [0.3, -0.13, 0.0]          # across the ball's way

@@ -1,0 +1,1708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>sim-rs — Run Browser & 3D Viewer</title>
+<style>
+  :root {
+    --bg: #0c0e13;
+    --panel: #13161e;
+    --panel-2: #1a1e28;
+    --panel-3: #222735;
+    --border: #252b3b;
+    --text: #e8ecf4;
+    --muted: #8b95aa;
+    --accent: #5ea1ff;
+    --ok: #34d399;
+    --tilted: #38bdf8;
+    --slipped: #fbbf24;
+    --misplaced: #fb923c;
+    --dropped: #f87171;
+    --gripped: #a78bfa;
+    --nogrip: #94a3b8;
+    --moves: #38bdf8;
+    --rough: #fbbf24;
+    --fail: #f87171;
+    --normal: #4ade80;
+    --friction: #fb923c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .shell { display: grid; grid-template-rows: 48px 1fr; height: 100vh; }
+  header.topbar {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px; gap: 16px;
+  }
+  .brand-row { display: flex; align-items: center; gap: 14px; }
+  .logo { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 7px; }
+  .logo-dot { width: 9px; height: 9px; border-radius: 3px; background: linear-gradient(135deg, #5ea1ff, #34d399); }
+  .nav-tabs { display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
+  .nav-tab {
+    background: transparent; border: none; color: var(--muted); padding: 4px 12px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.12s;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { background: var(--panel-2); color: var(--text); }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .ghost-btn {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 7px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+  }
+  .ghost-btn:hover { background: var(--panel-3); }
+
+  .app { display: grid; grid-template-columns: 290px 1fr; overflow: hidden; }
+  aside {
+    background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .aside-top { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .field-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  .run-select {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 7px 9px; font-size: 12px; font-weight: 500;
+  }
+  .run-mini { font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; }
+  .search-input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    border-radius: 7px; padding: 6px 9px; font-size: 12px; outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .filter-row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .fchip {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 99px; padding: 2px 8px; font-size: 11px; cursor: pointer; font-weight: 600;
+  }
+  .fchip:hover { color: var(--text); }
+  .fchip.active { background: #1e2d45; border-color: var(--accent); color: var(--accent); }
+
+  .scene-list { flex: 1; overflow-y: auto; padding: 8px; }
+  .scene-btn {
+    width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 3px; color: var(--text);
+    cursor: pointer; transition: background 0.12s, border-color 0.12s;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .scene-btn:hover { background: var(--panel-2); }
+  .scene-btn.active { background: #1c2638; border-color: #355280; }
+  .scene-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-weight: 600; font-size: 12.5px;
+  }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 1.5px 7px; border-radius: 99px;
+    letter-spacing: 0.03em; flex-shrink: 0; text-transform: uppercase;
+  }
+  .badge.clean, .badge.ok { background: rgba(52,211,153,0.16); color: var(--ok); }
+  .badge.tilted, .badge.moves { background: rgba(56,189,248,0.16); color: var(--tilted); }
+  .badge.slipped, .badge.rough { background: rgba(251,191,36,0.16); color: var(--slipped); }
+  .badge.misplaced { background: rgba(251,146,60,0.18); color: var(--misplaced); }
+  .badge.dropped, .badge.lift\?, .badge.fail { background: rgba(248,113,113,0.18); color: var(--dropped); }
+  .badge.gripped { background: rgba(167,139,250,0.18); color: var(--gripped); }
+  .badge.no_grip, .badge.fails { background: rgba(148,163,184,0.18); color: var(--nogrip); }
+  .scene-metric {
+    font-size: 11px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .legend {
+    border-top: 1px solid var(--border); padding: 9px 12px;
+    font-size: 11px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  main { position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+  /* ---- Overview pane ---- */
+  .overview {
+    flex: 1; overflow-y: auto; padding: 24px 28px 40px;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .hidden { display: none !important; }
+  .run-header {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .run-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .run-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+  .run-note { font-size: 13px; color: #c7d0e0; margin: 0; }
+  .meta-grid { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 11.5px; color: var(--muted); }
+  .meta-grid b { color: var(--text); font-weight: 600; }
+
+  .summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+  .stat-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .stat-card .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+  .stat-card .num { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .num.clean { color: var(--ok); }
+  .num.tilted, .num.moves { color: var(--tilted); }
+  .num.slipped, .num.rough { color: var(--slipped); }
+  .num.misplaced { color: var(--misplaced); }
+  .num.dropped { color: var(--dropped); }
+  .num.gripped { color: var(--gripped); }
+  .num.no_grip, .num.fails { color: var(--nogrip); }
+
+  .table-wrap {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  }
+  table.run-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  table.run-table th {
+    text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--border);
+    background: #10131a; cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  table.run-table th:hover { color: var(--text); }
+  table.run-table th.r, table.run-table td.r { text-align: right; }
+  table.run-table td { padding: 10px 12px; border-bottom: 1px solid #1c2130; white-space: nowrap; }
+  table.run-table tbody tr { cursor: pointer; transition: background 0.1s; }
+  table.run-table tbody tr:hover { background: #1a2130; }
+  table.run-table tbody tr:last-child td { border-bottom: none; }
+  .obj-name { font-weight: 600; color: var(--text); }
+  .mode-pill {
+    font-size: 11px; color: #b6c2d9; background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px;
+  }
+  .note-cell { color: var(--muted); font-size: 11.5px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+  .empty-state {
+    padding: 36px; text-align: center; color: var(--muted);
+    background: var(--panel); border: 1px dashed var(--border); border-radius: 12px;
+  }
+
+  /* ---- 3D Player pane ---- */
+  .player { flex: 1; display: grid; grid-template-rows: 1fr auto auto; overflow: hidden; }
+  .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+
+  .hud-top {
+    position: absolute; top: 12px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; gap: 12px;
+  }
+  .hud-card {
+    background: rgba(19, 22, 30, 0.88);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    border-radius: 10px;
+    padding: 10px 12px;
+    pointer-events: auto;
+  }
+  .hud-nav { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .scene-title { font-size: 14.5px; font-weight: 700; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+  .scene-desc { font-size: 11.5px; color: var(--muted); margin: 0; max-width: 480px; }
+  .scene-check { font-size: 11.5px; margin-top: 6px; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .scene-check.ok, .scene-check.clean { color: var(--ok); }
+  .scene-check.tilted, .scene-check.moves { color: var(--tilted); }
+  .scene-check.slipped, .scene-check.rough { color: var(--slipped); }
+  .scene-check.misplaced { color: var(--misplaced); }
+  .scene-check.dropped, .scene-check.fail { color: var(--dropped); }
+  .scene-check.gripped { color: var(--gripped); }
+  .scene-check.no_grip, .scene-check.fails { color: var(--nogrip); }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(2, auto); gap: 3px 14px;
+    font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .stats .k { color: var(--muted); }
+  .stats .v { text-align: right; font-weight: 600; }
+
+  .loading-pill {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(19, 22, 30, 0.92); border: 1px solid var(--border);
+    padding: 10px 16px; border-radius: 10px; font-size: 12.5px; color: var(--text);
+  }
+
+  .cam-bar {
+    position: absolute; bottom: 12px; right: 14px;
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .chip {
+    background: rgba(19,22,30,0.9); border: 1px solid var(--border); color: var(--text);
+    border-radius: 7px; padding: 5px 9px; font-size: 11.5px; cursor: pointer;
+  }
+  .chip:hover { background: #232837; }
+  .chip.on { border-color: var(--accent); color: var(--accent); }
+
+  .controls {
+    background: var(--panel); border-top: 1px solid var(--border);
+    padding: 10px 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .graph-bar {
+    background: #10131a; border-top: 1px solid var(--border);
+    padding: 4px 14px 6px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .graph-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10.5px; color: var(--muted); gap: 12px;
+  }
+  .graph-legend { display: flex; gap: 12px; flex-wrap: wrap; }
+  .graph-legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .graph-canvas { width: 100%; height: 84px; display: block; cursor: crosshair; }
+  .btn {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 7px; padding: 5px 10px; font-size: 12px; cursor: pointer; min-width: 34px;
+  }
+  .btn:hover { background: var(--panel-3); }
+  .btn.primary { background: #244577; border-color: #3b6cb8; font-weight: 600; }
+  .scrubber { flex: 1; accent-color: var(--accent); cursor: pointer; }
+  .time {
+    font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted);
+    min-width: 106px; text-align: right;
+  }
+  select {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 7px; padding: 5px 8px; font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand-row">
+      <div class="logo"><span class="logo-dot"></span>sim-rs</div>
+      <div class="nav-tabs">
+        <button class="nav-tab active" id="tabRuns">Grip Runs</button>
+        <button class="nav-tab" id="tabDemos">Engine Demos</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="ghost-btn" id="refreshBtn" title="Reload saved runs from disk">↻ Refresh</button>
+    </div>
+  </header>
+
+  <div class="app">
+    <aside>
+      <div class="aside-top" id="runsControls">
+        <div class="field-label">Simulation Run</div>
+        <select class="run-select" id="runSelect"></select>
+        <div class="run-mini" id="runMini"></div>
+        <input class="search-input" id="objSearch" type="text" placeholder="Filter objects…" />
+        <div class="filter-row" id="approachRow">
+          <button class="fchip active" data-a="all">All</button>
+          <button class="fchip" data-a="side">side</button>
+          <button class="fchip" data-a="above">above</button>
+          <button class="fchip" data-a="edge">edge</button>
+        </div>
+        <div class="filter-row" id="filterRow">
+          <button class="fchip active" data-f="all">Any</button>
+          <button class="fchip" data-f="clean" style="color:var(--ok)">clean</button>
+          <button class="fchip" data-f="tilted" style="color:var(--tilted)">tilted</button>
+          <button class="fchip" data-f="slipped" style="color:var(--slipped)">slipped</button>
+          <button class="fchip" data-f="misplaced" style="color:var(--misplaced)">misplaced</button>
+          <button class="fchip" data-f="dropped" style="color:var(--dropped)">dropped</button>
+          <button class="fchip" data-f="gripped" style="color:var(--gripped)">gripped</button>
+          <button class="fchip" data-f="no_grip" style="color:var(--nogrip)">no_grip</button>
+        </div>
+      </div>
+      <div class="scene-list" id="sceneList"></div>
+      <div class="legend">
+        <span><i class="dot" style="background:#facc15"></i>Contact</span>
+        <span><i class="dot" style="background:var(--normal)"></i>Normal</span>
+        <span><i class="dot" style="background:var(--friction)"></i>Friction</span>
+        <span><i class="dot" style="background:#38bdf8"></i>Cable</span>
+      </div>
+    </aside>
+
+    <main>
+      <div class="overview" id="overviewPane">
+        <div id="overviewContent"></div>
+      </div>
+
+      <div class="player hidden" id="playerPane">
+        <div class="viewport">
+          <canvas id="c"></canvas>
+          <div class="hud-top">
+            <div class="hud-card">
+              <div class="hud-nav" id="hudNav">
+                <button class="btn" id="backOverviewBtn">← Overview</button>
+                <button class="btn" id="prevObjBtn" title="Previous object">← Prev</button>
+                <button class="btn" id="nextObjBtn" title="Next object">Next →</button>
+              </div>
+              <div class="scene-title" id="sceneTitle"></div>
+              <p class="scene-desc" id="sceneDesc"></p>
+              <div class="scene-check" id="sceneCheck"></div>
+            </div>
+            <div class="hud-card stats" id="stats"></div>
+          </div>
+          <div class="loading-pill hidden" id="loadingPill">Loading 3D recording…</div>
+          <div class="cam-bar">
+            <button class="chip on" id="toggleGraph" title="Show/hide time-series graph (G)">Graph</button>
+            <button class="chip" id="toggleDepth" title="Depth map (D)">Depth</button>
+            <button class="chip on" id="toggleForces">Forces</button>
+            <button class="chip on" id="toggleTrails">Trails</button>
+            <button class="chip" data-view="iso">Iso</button>
+            <button class="chip" data-view="front">Front</button>
+            <button class="chip" data-view="side">Side</button>
+            <button class="chip" data-view="thumb">Thumb</button>
+            <button class="chip" data-view="top">Top</button>
+          </div>
+        </div>
+        <div class="graph-bar" id="graphBar">
+          <div class="graph-head">
+            <div class="graph-legend">
+              <span><i class="dot" style="background:#34d399"></i>Lift z (mm)</span>
+              <span><i class="dot" style="background:#fbbf24"></i>Tilt (°)</span>
+              <span><i class="dot" style="background:#60a5fa"></i>Thumb N</span>
+              <span><i class="dot" style="background:#f472b6"></i>Fingers N</span>
+            </div>
+            <span id="graphReadout">Click graph to jump to exact timestamp</span>
+          </div>
+          <canvas class="graph-canvas" id="graphCanvas"></canvas>
+        </div>
+        <div class="controls">
+          <button class="btn primary" id="playBtn">Pause</button>
+          <button class="btn" id="prevBtn" title="Previous frame">&lt;</button>
+          <button class="btn" id="nextBtn" title="Next frame">&gt;</button>
+          <input class="scrubber" type="range" id="scrub" min="0" max="0" value="0" />
+          <select id="speedSel" title="Playback speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+          <div class="time" id="timeLabel">0.00 / 0.00 s</div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("c");
+const gl = canvas.getContext("webgl", { antialias: true, alpha: false, depth: true });
+if (!gl) {
+  document.body.innerHTML = "<div style='padding:24px;color:#fff'>WebGL is required for the depth-buffered 3D viewer.</div>";
+  throw new Error("WebGL unavailable");
+}
+
+let appTab = "runs";       // "runs" | "demos"
+let runs = [];
+let activeRunIdx = 0;
+let activeEntrySlug = null;
+let gradeFilter = "all";
+let approachFilter = "all";
+let searchQuery = "";
+let sortCol = "grade";
+let sortAsc = true;
+
+let demos = null;
+let activeDemoIdx = 0;
+let sceneCache = new Map();
+let currentScene = null;
+
+let frameFloat = 0;
+let playing = true;
+let speed = 1;
+let showForces = true;
+let showTrails = true;
+let showDepth = false;
+let lastTs = performance.now();
+let cam = { az: -0.78, el: 0.48, dist: 0.85, target: [0, 0, 0.08] };
+
+// --- Vector & Matrix math (column-major Float32Array for WebGL) ---
+const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const scale = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = (a) => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0]/l, a[1]/l, a[2]/l];
+};
+
+function mat4Perspective(fovyRad, aspect, near, far) {
+  const f = 1 / Math.tan(fovyRad / 2);
+  const nf = 1 / (near - far);
+  return new Float32Array([
+    f / aspect, 0, 0, 0,
+    0, f, 0, 0,
+    0, 0, (far + near) * nf, -1,
+    0, 0, 2 * far * near * nf, 0,
+  ]);
+}
+
+function mat4LookAt(eye, target, upHint) {
+  const f = norm(sub(target, eye));
+  const r = norm(cross(f, upHint));
+  const u = cross(r, f);
+  return new Float32Array([
+    r[0], u[0], -f[0], 0,
+    r[1], u[1], -f[1], 0,
+    r[2], u[2], -f[2], 0,
+    -dot(r, eye), -dot(u, eye), dot(f, eye), 1,
+  ]);
+}
+
+function mat4FromTRS(pos, quat, s) {
+  const [w, x, y, z] = quat;
+  const x2 = x+x, y2 = y+y, z2 = z+z;
+  const xx = x*x2, xy = x*y2, xz = x*z2;
+  const yy = y*y2, yz = y*z2, zz = z*z2;
+  const wx = w*x2, wy = w*y2, wz = w*z2;
+  const sx = s[0], sy = s[1], sz = s[2];
+  return new Float32Array([
+    (1 - (yy + zz)) * sx, (xy + wz) * sx,       (xz - wy) * sx,       0,
+    (xy - wz) * sy,       (1 - (xx + zz)) * sy, (yz + wx) * sy,       0,
+    (xz + wy) * sz,       (yz - wx) * sz,       (1 - (xx + yy)) * sz, 0,
+    pos[0],               pos[1],               pos[2],               1,
+  ]);
+}
+
+function mat4FromNormalOrigin(normal, origin, extent) {
+  const n = norm(normal);
+  const ref = Math.abs(n[0]) < 0.9 ? [1,0,0] : [0,1,0];
+  const u = norm(cross(n, ref));
+  const v = cross(n, u);
+  return new Float32Array([
+    u[0]*extent, u[1]*extent, u[2]*extent, 0,
+    v[0]*extent, v[1]*extent, v[2]*extent, 0,
+    n[0],        n[1],        n[2],        0,
+    origin[0],   origin[1],   origin[2],   1,
+  ]);
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+// --- WebGL Shaders ---
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    throw new Error(gl.getShaderInfoLog(s));
+  }
+  return s;
+}
+
+function createProgram(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(p));
+  }
+  return p;
+}
+
+// Main lit / sphere-stripe / plane-grid / depth-map shader
+const MAIN_VS = `
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  uniform mat4 uProj;
+  uniform mat4 uView;
+  uniform mat4 uModel;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNorm;
+  varying vec3 vLocalPos;
+  varying float vViewDist;
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vec4 vp = uView * wp;
+    vWorldPos = wp.xyz;
+    vLocalPos = aPos;
+    vec3 col0 = uModel[0].xyz / max(dot(uModel[0].xyz, uModel[0].xyz), 1e-12);
+    vec3 col1 = uModel[1].xyz / max(dot(uModel[1].xyz, uModel[1].xyz), 1e-12);
+    vec3 col2 = uModel[2].xyz / max(dot(uModel[2].xyz, uModel[2].xyz), 1e-12);
+    vWorldNorm = normalize(col0 * aNorm.x + col1 * aNorm.y + col2 * aNorm.z);
+    vViewDist = -vp.z;
+    gl_Position = uProj * vp;
+  }
+`;
+
+const MAIN_FS = `
+  precision mediump float;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNorm;
+  varying vec3 vLocalPos;
+  varying float vViewDist;
+  uniform vec4 uColor;
+  uniform vec3 uCamPos;
+  uniform int uMode;       // 0 = box/solid, 1 = sphere w/ stripes, 2 = grid plane
+  uniform int uDepthView;  // 1 = render linearized hardware depth map
+  uniform float uDepthNear;
+  uniform float uDepthFar;
+  uniform float uGridScale;
+  void main() {
+    if (uDepthView == 1) {
+      float d = clamp((vViewDist - uDepthNear) / max(uDepthFar - uDepthNear, 1e-4), 0.0, 1.0);
+      float v = 1.0 - d;
+      vec3 col = mix(vec3(0.05, 0.09, 0.16), vec3(0.95, 0.98, 1.0), pow(v, 1.15));
+      gl_FragColor = vec4(col, 1.0);
+      return;
+    }
+
+    vec3 base = uColor.rgb;
+    float alpha = uColor.a;
+
+    if (uMode == 1) {
+      vec3 lp = normalize(vLocalPos);
+      float eq = smoothstep(0.065, 0.032, abs(lp.x));
+      float m1 = smoothstep(0.055, 0.025, abs(lp.y));
+      float m2 = smoothstep(0.055, 0.025, abs(lp.z));
+      base = mix(base, base * 0.45, max(m1, m2) * 0.65);
+      base = mix(base, vec3(0.96, 0.97, 0.99), eq * 0.85);
+    } else if (uMode == 2) {
+      vec2 g = vLocalPos.xy * uGridScale;
+      vec2 cell = abs(fract(g - 0.5) - 0.5);
+      float line = 1.0 - smoothstep(0.0, 0.045, min(cell.x, cell.y));
+      vec2 major = abs(fract(g * 0.5 - 0.5) - 0.5);
+      float mline = 1.0 - smoothstep(0.0, 0.03, min(major.x, major.y));
+      float edge = max(abs(vLocalPos.x), abs(vLocalPos.y));
+      float border = smoothstep(0.982, 0.996, edge);
+      vec3 cFloor = vec3(0.14, 0.165, 0.22);
+      base = mix(cFloor, vec3(0.32, 0.39, 0.52), line * 0.45 + mline * 0.25 + border * 0.65);
+    }
+
+    vec3 n = normalize(vWorldNorm);
+    vec3 l1 = normalize(vec3(0.45, -0.55, 0.85));
+    vec3 l2 = normalize(vec3(-0.6, 0.5, 0.4));
+    vec3 v = normalize(uCamPos - vWorldPos);
+    float diff1 = max(dot(n, l1), 0.0);
+    float diff2 = max(dot(n, l2), 0.0);
+    vec3 h = normalize(l1 + v);
+    float spec = pow(max(dot(n, h), 0.0), uMode == 1 ? 42.0 : 18.0) * (uMode == 2 ? 0.0 : 0.22);
+    float ambient = uMode == 2 ? 0.72 : 0.36;
+    vec3 col = base * (ambient + 0.58 * diff1 + 0.16 * diff2) + vec3(spec);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+const LINE_VS = `
+  attribute vec3 aPos;
+  attribute vec4 aColor;
+  uniform mat4 uProj;
+  uniform mat4 uView;
+  uniform float uPointSize;
+  varying vec4 vColor;
+  void main() {
+    vColor = aColor;
+    gl_Position = uProj * uView * vec4(aPos, 1.0);
+    gl_PointSize = uPointSize;
+  }
+`;
+
+const LINE_FS = `
+  precision mediump float;
+  varying vec4 vColor;
+  uniform int uIsPoint;
+  void main() {
+    if (uIsPoint == 1) {
+      vec2 c = gl_PointCoord - 0.5;
+      float r = length(c);
+      if (r > 0.5) discard;
+      if (r > 0.38) {
+        gl_FragColor = vec4(0.06, 0.07, 0.09, vColor.a);
+        return;
+      }
+    }
+    gl_FragColor = vColor;
+  }
+`;
+
+const progMain = createProgram(MAIN_VS, MAIN_FS);
+const mainLoc = {
+  aPos: gl.getAttribLocation(progMain, "aPos"),
+  aNorm: gl.getAttribLocation(progMain, "aNorm"),
+  uProj: gl.getUniformLocation(progMain, "uProj"),
+  uView: gl.getUniformLocation(progMain, "uView"),
+  uModel: gl.getUniformLocation(progMain, "uModel"),
+  uColor: gl.getUniformLocation(progMain, "uColor"),
+  uCamPos: gl.getUniformLocation(progMain, "uCamPos"),
+  uMode: gl.getUniformLocation(progMain, "uMode"),
+  uDepthView: gl.getUniformLocation(progMain, "uDepthView"),
+  uDepthNear: gl.getUniformLocation(progMain, "uDepthNear"),
+  uDepthFar: gl.getUniformLocation(progMain, "uDepthFar"),
+  uGridScale: gl.getUniformLocation(progMain, "uGridScale"),
+};
+
+const progLine = createProgram(LINE_VS, LINE_FS);
+const lineLoc = {
+  aPos: gl.getAttribLocation(progLine, "aPos"),
+  aColor: gl.getAttribLocation(progLine, "aColor"),
+  uProj: gl.getUniformLocation(progLine, "uProj"),
+  uView: gl.getUniformLocation(progLine, "uView"),
+  uPointSize: gl.getUniformLocation(progLine, "uPointSize"),
+  uIsPoint: gl.getUniformLocation(progLine, "uIsPoint"),
+};
+
+function makeBuffer(data) {
+  const b = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  return b;
+}
+
+function buildBoxMesh() {
+  const pos = [], nor = [];
+  const faces = [
+    { n: [ 0, 0, 1], v: [[-1,-1, 1],[ 1,-1, 1],[ 1, 1, 1],[-1, 1, 1]] },
+    { n: [ 0, 0,-1], v: [[-1, 1,-1],[ 1, 1,-1],[ 1,-1,-1],[-1,-1,-1]] },
+    { n: [ 1, 0, 0], v: [[ 1,-1,-1],[ 1, 1,-1],[ 1, 1, 1],[ 1,-1, 1]] },
+    { n: [-1, 0, 0], v: [[-1,-1, 1],[-1, 1, 1],[-1, 1,-1],[-1,-1,-1]] },
+    { n: [ 0, 1, 0], v: [[-1, 1,-1],[-1, 1, 1],[ 1, 1, 1],[ 1, 1,-1]] },
+    { n: [ 0,-1, 0], v: [[-1,-1, 1],[-1,-1,-1],[ 1,-1,-1],[ 1,-1, 1]] },
+  ];
+  for (const f of faces) {
+    for (const i of [0,1,2, 0,2,3]) {
+      pos.push(...f.v[i]);
+      nor.push(...f.n);
+    }
+  }
+  return { pos: makeBuffer(pos), nor: makeBuffer(nor), count: 36 };
+}
+
+function buildSphereMesh(stacks = 18, slices = 28) {
+  const pos = [], nor = [];
+  const pt = (t, p) => [Math.sin(t)*Math.cos(p), Math.sin(t)*Math.sin(p), Math.cos(t)];
+  for (let i = 0; i < stacks; i++) {
+    const t0 = (i / stacks) * Math.PI;
+    const t1 = ((i + 1) / stacks) * Math.PI;
+    for (let j = 0; j < slices; j++) {
+      const p0 = (j / slices) * Math.PI * 2;
+      const p1 = ((j + 1) / slices) * Math.PI * 2;
+      const a = pt(t0, p0), b = pt(t1, p0), c = pt(t1, p1), d = pt(t0, p1);
+      for (const v of [a, b, c, a, c, d]) {
+        pos.push(...v);
+        nor.push(...v);
+      }
+    }
+  }
+  return { pos: makeBuffer(pos), nor: makeBuffer(nor), count: pos.length / 3 };
+}
+
+function buildPlaneMesh() {
+  const pos = [-1,-1,0, 1,-1,0, 1,1,0, -1,-1,0, 1,1,0, -1,1,0];
+  const nor = [0,0,1, 0,0,1, 0,0,1, 0,0,1, 0,0,1, 0,0,1];
+  return { pos: makeBuffer(pos), nor: makeBuffer(nor), count: 6 };
+}
+
+function buildCylinderMesh(radius, halfH, slices = 28) {
+  const pos = [], nor = [];
+  for (let i = 0; i < slices; i++) {
+    const a0 = (i / slices) * Math.PI * 2;
+    const a1 = ((i + 1) / slices) * Math.PI * 2;
+    const c0 = Math.cos(a0), s0 = Math.sin(a0);
+    const c1 = Math.cos(a1), s1 = Math.sin(a1);
+    const x0 = radius * c0, y0 = radius * s0;
+    const x1 = radius * c1, y1 = radius * s1;
+    // Side quad
+    pos.push(x0,y0,-halfH, x1,y1,-halfH, x1,y1,halfH, x0,y0,-halfH, x1,y1,halfH, x0,y0,halfH);
+    nor.push(c0,s0,0, c1,s1,0, c1,s1,0, c0,s0,0, c1,s1,0, c0,s0,0);
+    // Top cap
+    pos.push(0,0,halfH, x0,y0,halfH, x1,y1,halfH);
+    nor.push(0,0,1, 0,0,1, 0,0,1);
+    // Bottom cap
+    pos.push(0,0,-halfH, x1,y1,-halfH, x0,y0,-halfH);
+    nor.push(0,0,-1, 0,0,-1, 0,0,-1);
+  }
+  return { pos: makeBuffer(pos), nor: makeBuffer(nor), count: pos.length / 3 };
+}
+
+function buildCapsuleMesh(radius, halfH, stacks = 12, slices = 24) {
+  const pos = [], nor = [];
+  const pushRingQuad = (r0, z0, nz0, r1, z1, nz1, nr0, nr1) => {
+    for (let j = 0; j < slices; j++) {
+      const p0 = (j / slices) * Math.PI * 2;
+      const p1 = ((j + 1) / slices) * Math.PI * 2;
+      const c0 = Math.cos(p0), s0 = Math.sin(p0);
+      const c1 = Math.cos(p1), s1 = Math.sin(p1);
+      const v0 = [r0*c0, r0*s0, z0], n0 = [nr0*c0, nr0*s0, nz0];
+      const v1 = [r1*c0, r1*s0, z1], n1 = [nr1*c0, nr1*s0, nz1];
+      const v2 = [r1*c1, r1*s1, z1], n2 = [nr1*c1, nr1*s1, nz1];
+      const v3 = [r0*c1, r0*s1, z0], n3 = [nr0*c1, nr0*s1, nz0];
+      pos.push(...v0,...v1,...v2, ...v0,...v2,...v3);
+      nor.push(...n0,...n1,...n2, ...n0,...n2,...n3);
+    }
+  };
+  // Top hemisphere
+  const hs = Math.max(4, Math.floor(stacks / 2));
+  for (let i = 0; i < hs; i++) {
+    const t0 = (i / hs) * (Math.PI / 2);
+    const t1 = ((i + 1) / hs) * (Math.PI / 2);
+    pushRingQuad(
+      radius * Math.sin(t0), halfH + radius * Math.cos(t0), Math.cos(t0),
+      radius * Math.sin(t1), halfH + radius * Math.cos(t1), Math.cos(t1),
+      Math.sin(t0), Math.sin(t1)
+    );
+  }
+  // Barrel
+  pushRingQuad(radius, halfH, 0, radius, -halfH, 0, 1, 1);
+  // Bottom hemisphere
+  for (let i = 0; i < hs; i++) {
+    const t0 = Math.PI / 2 + (i / hs) * (Math.PI / 2);
+    const t1 = Math.PI / 2 + ((i + 1) / hs) * (Math.PI / 2);
+    pushRingQuad(
+      radius * Math.sin(t0), -halfH + radius * Math.cos(t0), Math.cos(t0),
+      radius * Math.sin(t1), -halfH + radius * Math.cos(t1), Math.cos(t1),
+      Math.sin(t0), Math.sin(t1)
+    );
+  }
+  return { pos: makeBuffer(pos), nor: makeBuffer(nor), count: pos.length / 3 };
+}
+
+const meshCache = new Map();
+function getDynamicMesh(b) {
+  const key = `${b.kind}:${b.size.join(",")}`;
+  if (meshCache.has(key)) return meshCache.get(key);
+  const mesh = b.kind === "cylinder"
+    ? buildCylinderMesh(b.size[0], b.size[1])
+    : buildCapsuleMesh(b.size[0], b.size[1]);
+  meshCache.set(key, mesh);
+  return mesh;
+}
+
+const boxMesh = buildBoxMesh();
+const sphereMesh = buildSphereMesh();
+const planeMesh = buildPlaneMesh();
+const dynPosBuf = gl.createBuffer();
+const dynColBuf = gl.createBuffer();
+
+function drawDyn(positions, colors, mode, pointSize = 1) {
+  if (positions.length === 0) return;
+  gl.useProgram(progLine);
+  gl.uniform1f(lineLoc.uPointSize, pointSize);
+  gl.uniform1i(lineLoc.uIsPoint, mode === gl.POINTS ? 1 : 0);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, dynPosBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(lineLoc.aPos);
+  gl.vertexAttribPointer(lineLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, dynColBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(colors), gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(lineLoc.aColor);
+  gl.vertexAttribPointer(lineLoc.aColor, 4, gl.FLOAT, false, 0, 0);
+
+  gl.drawArrays(mode, 0, positions.length / 3);
+}
+
+function pushLine(posArr, colArr, a, b, rgba) {
+  posArr.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+  colArr.push(rgba[0], rgba[1], rgba[2], rgba[3], rgba[0], rgba[1], rgba[2], rgba[3]);
+}
+
+function pushArrow(posArr, colArr, from, vec, rgba) {
+  const len = Math.hypot(vec[0], vec[1], vec[2]);
+  if (len < 1e-4) return;
+  const to = add(from, vec);
+  pushLine(posArr, colArr, from, to, rgba);
+  const dir = scale(vec, 1 / len);
+  const ref = Math.abs(dir[0]) < 0.9 ? [1,0,0] : [0,1,0];
+  const s1 = norm(cross(dir, ref));
+  const s2 = cross(dir, s1);
+  const hl = Math.min(0.016, len * 0.28);
+  const hw = hl * 0.42;
+  const base = sub(to, scale(dir, hl));
+  pushLine(posArr, colArr, to, add(base, scale(s1, hw)), rgba);
+  pushLine(posArr, colArr, to, sub(base, scale(s1, hw)), rgba);
+  pushLine(posArr, colArr, to, add(base, scale(s2, hw)), rgba);
+  pushLine(posArr, colArr, to, sub(base, scale(s2, hw)), rgba);
+}
+
+function pushBoxEdges(posArr, colArr, model, rgba) {
+  const corners = [
+    [-1,-1,-1],[ 1,-1,-1],[ 1, 1,-1],[-1, 1,-1],
+    [-1,-1, 1],[ 1,-1, 1],[ 1, 1, 1],[-1, 1, 1],
+  ];
+  const wc = corners.map(p => [
+    model[0]*p[0] + model[4]*p[1] + model[8]*p[2]  + model[12],
+    model[1]*p[0] + model[5]*p[1] + model[9]*p[2]  + model[13],
+    model[2]*p[0] + model[6]*p[1] + model[10]*p[2] + model[14],
+  ]);
+  const pairs = [
+    [0,1],[1,2],[2,3],[3,0],
+    [4,5],[5,6],[6,7],[7,4],
+    [0,4],[1,5],[2,6],[3,7],
+  ];
+  for (const [i, j] of pairs) pushLine(posArr, colArr, wc[i], wc[j], rgba);
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener("resize", resize);
+resize();
+
+function getEye() {
+  const ce = Math.cos(cam.el), se = Math.sin(cam.el);
+  const ca = Math.cos(cam.az), sa = Math.sin(cam.az);
+  return [
+    cam.target[0] + cam.dist * ce * ca,
+    cam.target[1] + cam.dist * ce * sa,
+    cam.target[2] + cam.dist * se,
+  ];
+}
+
+function render() {
+  if (!currentScene) return;
+  const w = canvas.width, h = canvas.height;
+  const aspect = w / Math.max(1, h);
+  const eye = getEye();
+  const upHint = Math.abs(Math.sin(cam.el)) > 0.985 ? [0, 1, 0] : [0, 0, 1];
+  const proj = mat4Perspective(44 * Math.PI / 180, aspect, 0.02, 12.0);
+  const view = mat4LookAt(eye, cam.target, upHint);
+
+  const s = currentScene;
+  const idx = Math.min(s.frames.length - 1, Math.max(0, Math.floor(frameFloat)));
+  const fr = s.frames[idx];
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(gl.BACK);
+
+  gl.clearColor(showDepth ? 0.03 : 0.065, showDepth ? 0.05 : 0.075, showDepth ? 0.09 : 0.105, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  gl.useProgram(progMain);
+  gl.uniformMatrix4fv(mainLoc.uProj, false, proj);
+  gl.uniformMatrix4fv(mainLoc.uView, false, view);
+  gl.uniform3fv(mainLoc.uCamPos, eye);
+  gl.uniform1i(mainLoc.uDepthView, showDepth ? 1 : 0);
+  gl.uniform1f(mainLoc.uDepthNear, Math.max(0.05, cam.dist - 0.65));
+  gl.uniform1f(mainLoc.uDepthFar, cam.dist + 0.75);
+
+  const transparent = [];
+  const edgePos = [], edgeCol = [];
+
+  // Pass 1: Opaque geometry (exact per-pixel hardware Z-buffer)
+  for (let i = 0; i < s.bodies.length; i++) {
+    const b = s.bodies[i];
+    const st = fr.bodies[i];
+    if (b.kind === "plane") {
+      const ext = b.extent || 0.5;
+      const grid = b.grid || 0.05;
+      const origin = scale(b.normal, b.offset);
+      const model = mat4FromNormalOrigin(b.normal, origin, ext);
+      gl.uniformMatrix4fv(mainLoc.uModel, false, model);
+      gl.uniform4f(mainLoc.uColor, 0.15, 0.17, 0.23, 1.0);
+      gl.uniform1i(mainLoc.uMode, 2);
+      gl.uniform1f(mainLoc.uGridScale, ext / grid);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, planeMesh.pos);
+      gl.enableVertexAttribArray(mainLoc.aPos);
+      gl.vertexAttribPointer(mainLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, planeMesh.nor);
+      gl.enableVertexAttribArray(mainLoc.aNorm);
+      gl.vertexAttribPointer(mainLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, planeMesh.count);
+    } else if (b.kind === "box") {
+      const model = mat4FromTRS(st.p, st.q, b.size);
+      const rgb = hexToRgb(b.color || "#60a5fa");
+      if (b.static && !b.opaque && !showDepth) {
+        transparent.push({ st, model, rgb });
+        continue;
+      }
+      gl.uniformMatrix4fv(mainLoc.uModel, false, model);
+      gl.uniform4f(mainLoc.uColor, rgb[0], rgb[1], rgb[2], 1.0);
+      gl.uniform1i(mainLoc.uMode, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, boxMesh.pos);
+      gl.enableVertexAttribArray(mainLoc.aPos);
+      gl.vertexAttribPointer(mainLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, boxMesh.nor);
+      gl.enableVertexAttribArray(mainLoc.aNorm);
+      gl.vertexAttribPointer(mainLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1.0, 1.0);
+      gl.drawArrays(gl.TRIANGLES, 0, boxMesh.count);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+
+      if (!showDepth) {
+        pushBoxEdges(edgePos, edgeCol, model, [0.05, 0.06, 0.08, 0.85]);
+      }
+    } else if (b.kind === "sphere" || b.kind === "ellipsoid") {
+      const sx = b.size[0];
+      const sy = b.kind === "ellipsoid" ? b.size[1] : sx;
+      const sz = b.kind === "ellipsoid" ? b.size[2] : sx;
+      const model = mat4FromTRS(st.p, st.q, [sx, sy, sz]);
+      const rgb = hexToRgb(b.color || "#fbbf24");
+      gl.uniformMatrix4fv(mainLoc.uModel, false, model);
+      gl.uniform4f(mainLoc.uColor, rgb[0], rgb[1], rgb[2], 1.0);
+      gl.uniform1i(mainLoc.uMode, 1);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, sphereMesh.pos);
+      gl.enableVertexAttribArray(mainLoc.aPos);
+      gl.vertexAttribPointer(mainLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, sphereMesh.nor);
+      gl.enableVertexAttribArray(mainLoc.aNorm);
+      gl.vertexAttribPointer(mainLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, sphereMesh.count);
+    } else if (b.kind === "cylinder" || b.kind === "capsule") {
+      const mesh = getDynamicMesh(b);
+      const model = mat4FromTRS(st.p, st.q, [1, 1, 1]);
+      const rgb = hexToRgb(b.color || "#38bdf8");
+      gl.uniformMatrix4fv(mainLoc.uModel, false, model);
+      gl.uniform4f(mainLoc.uColor, rgb[0], rgb[1], rgb[2], 1.0);
+      gl.uniform1i(mainLoc.uMode, 1);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pos);
+      gl.enableVertexAttribArray(mainLoc.aPos);
+      gl.vertexAttribPointer(mainLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nor);
+      gl.enableVertexAttribArray(mainLoc.aNorm);
+      gl.vertexAttribPointer(mainLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+    }
+  }
+
+  gl.useProgram(progLine);
+  gl.uniformMatrix4fv(lineLoc.uProj, false, proj);
+  gl.uniformMatrix4fv(lineLoc.uView, false, view);
+  if (edgePos.length > 0) {
+    drawDyn(edgePos, edgeCol, gl.LINES);
+  }
+
+  // Pass 1b: Cables / Ropes / Elastic Lines (colored by live tension!)
+  let peakTension = 0;
+  if (s.cables && s.cables.length > 0) {
+    const cPos = [], cCol = [];
+    const aPos = [], aCol = [];
+    const qRot = (q, v) => {
+      const [qw, qx, qy, qz] = q;
+      const u = [qx, qy, qz];
+      const t = scale(cross(u, v), 2);
+      return add(v, add(scale(t, qw), cross(u, t)));
+    };
+    const tScale = s.tension_scale || 25.0;
+    for (let ci = 0; ci < s.cables.length; ci++) {
+      const cab = s.cables[ci];
+      const sa = fr.bodies[cab.a];
+      const sb = fr.bodies[cab.b];
+      const pa = add(sa.p, qRot(sa.q, cab.la));
+      const pb = add(sb.p, qRot(sb.q, cab.lb));
+      const tens = fr.tensions ? fr.tensions[ci] : 0;
+      peakTension = Math.max(peakTension, tens);
+      let rgba;
+      if (tens < 0.02) {
+        // Slack line
+        rgba = [0.45, 0.52, 0.65, 0.55];
+      } else {
+        // Smooth tension ramp: cyan -> yellow -> bright red
+        const f = Math.min(1, tens / tScale);
+        if (f < 0.5) {
+          const u = f * 2;
+          rgba = [0.22 + 0.76 * u, 0.74 + 0.12 * u, 0.97 - 0.78 * u, 0.98];
+        } else {
+          const u = (f - 0.5) * 2;
+          rgba = [0.98, 0.86 - 0.58 * u, 0.19 + 0.08 * u, 1.0];
+        }
+      }
+      // Draw slight thickness with offset parallel lines for readability
+      pushLine(cPos, cCol, pa, pb, rgba);
+      const off = 0.0012;
+      pushLine(cPos, cCol, add(pa, [off, 0, 0]), add(pb, [off, 0, 0]), rgba);
+      pushLine(cPos, cCol, add(pa, [0, 0, off]), add(pb, [0, 0, off]), rgba);
+      if (s.bodies[cab.a].kind === "point") {
+        aPos.push(pa[0], pa[1], pa[2]);
+        aCol.push(0.95, 0.97, 1.0, 1.0);
+      }
+      if (s.bodies[cab.b].kind === "point") {
+        aPos.push(pb[0], pb[1], pb[2]);
+        aCol.push(0.95, 0.97, 1.0, 1.0);
+      }
+    }
+    drawDyn(cPos, cCol, gl.LINES);
+    if (aPos.length > 0) {
+      drawDyn(aPos, aCol, gl.POINTS, (window.devicePixelRatio || 1) * 7.5);
+    }
+  }
+
+  // Pass 2: Translucent static walls (Z-tested, no Z-write)
+  if (transparent.length > 0) {
+    transparent.sort((a, b) => {
+      const da = Math.hypot(a.st.p[0]-eye[0], a.st.p[1]-eye[1], a.st.p[2]-eye[2]);
+      const db = Math.hypot(b.st.p[0]-eye[0], b.st.p[1]-eye[1], b.st.p[2]-eye[2]);
+      return db - da;
+    });
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.disable(gl.CULL_FACE);
+    gl.useProgram(progMain);
+
+    const wEdgePos = [], wEdgeCol = [];
+    for (const item of transparent) {
+      gl.uniformMatrix4fv(mainLoc.uModel, false, item.model);
+      gl.uniform4f(mainLoc.uColor, item.rgb[0], item.rgb[1], item.rgb[2], 0.24);
+      gl.uniform1i(mainLoc.uMode, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, boxMesh.pos);
+      gl.enableVertexAttribArray(mainLoc.aPos);
+      gl.vertexAttribPointer(mainLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, boxMesh.nor);
+      gl.enableVertexAttribArray(mainLoc.aNorm);
+      gl.vertexAttribPointer(mainLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, boxMesh.count);
+      pushBoxEdges(wEdgePos, wEdgeCol, item.model, [0.7, 0.77, 0.88, 0.42]);
+    }
+    gl.useProgram(progLine);
+    drawDyn(wEdgePos, wEdgeCol, gl.LINES);
+    gl.depthMask(true);
+    gl.enable(gl.CULL_FACE);
+    gl.disable(gl.BLEND);
+  }
+
+  // Pass 3: Overlays (hidden in Depth Map view so Z-buffer is clean)
+  if (!showDepth) {
+    const ovPos = [], ovCol = [];
+    pushArrow(ovPos, ovCol, [0,0,0.001], [0.08,0,0], [0.97,0.44,0.44,0.85]);
+    pushArrow(ovPos, ovCol, [0,0,0.001], [0,0.08,0], [0.29,0.87,0.50,0.85]);
+    pushArrow(ovPos, ovCol, [0,0,0.001], [0,0,0.08], [0.38,0.65,0.98,0.85]);
+
+    if (showTrails && idx > 1) {
+      const start = Math.max(0, idx - 80);
+      for (let bi = 0; bi < s.bodies.length; bi++) {
+        const b = s.bodies[bi];
+        if (b.static || b.kind === "plane") continue;
+        const rgb = hexToRgb(b.color || "#93c5fd");
+        for (let k = start; k < idx; k++) {
+          pushLine(ovPos, ovCol, s.frames[k].bodies[bi].p, s.frames[k+1].bodies[bi].p, [rgb[0], rgb[1], rgb[2], 0.55]);
+        }
+      }
+    }
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    drawDyn(ovPos, ovCol, gl.LINES);
+
+    if (showForces) {
+      gl.disable(gl.DEPTH_TEST);
+      const fScale = s.force_scale || 0.025;
+      const fPos = [], fCol = [];
+      const ptPos = [], ptCol = [];
+      for (const c of fr.contacts) {
+        ptPos.push(c.p[0], c.p[1], c.p[2]);
+        ptCol.push(0.98, 0.80, 0.08, 1.0);
+        if (c.fn > 1e-4) {
+          pushArrow(fPos, fCol, c.p, scale(c.n, Math.min(0.22, c.fn * fScale)), [0.29, 0.87, 0.50, 0.95]);
+        }
+        const fMag = Math.hypot(c.ft[0], c.ft[1], c.ft[2]);
+        if (fMag > 1e-4) {
+          pushArrow(fPos, fCol, c.p, scale(norm(c.ft), Math.min(0.22, fMag * fScale)), [0.98, 0.57, 0.24, 0.95]);
+        }
+      }
+      drawDyn(fPos, fCol, gl.LINES);
+      drawDyn(ptPos, ptCol, gl.POINTS, (window.devicePixelRatio || 1) * 6.5);
+      gl.enable(gl.DEPTH_TEST);
+    }
+    gl.disable(gl.BLEND);
+  }
+
+  // HUD
+  const maxPenMm = fr.contacts.reduce((m, c) => Math.max(m, c.pen * 1000), 0);
+  const sumFn = fr.contacts.reduce((sum, c) => sum + c.fn, 0);
+  const cableRow = (s.cables && s.cables.length > 0)
+    ? `<span class="k">Peak tension</span><span class="v">${peakTension.toFixed(2)} N</span>`
+    : `<span class="k">Energy</span><span class="v">${fr.energy.toFixed(4)} J</span>`;
+  const feelRows = fr.feel ? `
+    <span class="k">Thumb / Fingers</span><span class="v">${fr.feel.th.toFixed(1)} / ${fr.feel.fg.toFixed(1)} N</span>
+    <span class="k">Palm load</span><span class="v">${fr.feel.pm.toFixed(1)} N</span>
+    <span class="k">Friction margin</span><span class="v" style="color:${fr.feel.margin < 0.2 ? "var(--fail)" : fr.feel.margin < 0.45 ? "var(--rough)" : "var(--ok)"}">${(fr.feel.margin * 100).toFixed(0)}%</span>
+    <span class="k">Obj slip / spin</span><span class="v">${fr.feel.v_slip.toFixed(1)} mm/s · ${fr.feel.w_slip.toFixed(0)}°/s</span>
+    <span class="k">Force balance</span><span class="v">${(fr.feel.bal * 100).toFixed(0)}%</span>
+    <span class="k">Grasp quality</span><span class="v" style="color:${fr.feel.q >= 0.65 ? "var(--ok)" : fr.feel.q >= 0.35 ? "var(--rough)" : "var(--muted)"}">${(fr.feel.q * 100).toFixed(0)}%</span>
+  ` : "";
+  document.getElementById("stats").innerHTML = `
+    <span class="k">Contacts</span><span class="v">${fr.contacts.length}</span>
+    <span class="k">Normal ΣF</span><span class="v">${sumFn.toFixed(3)} N</span>
+    <span class="k">Max overlap</span><span class="v">${maxPenMm.toFixed(3)} mm</span>
+    ${cableRow}
+    ${feelRows}
+  `;
+  const dur = (s.frames.length - 1) * s.frame_dt;
+  document.getElementById("timeLabel").textContent = `${fr.t.toFixed(2)} / ${dur.toFixed(2)} s`;
+  document.getElementById("scrub").value = idx;
+  drawGraph(s, idx);
+}
+
+const td = document.getElementById("toggleDepth");
+const tf = document.getElementById("toggleForces");
+const tt = document.getElementById("toggleTrails");
+const overviewPane = document.getElementById("overviewPane");
+const playerPane = document.getElementById("playerPane");
+const loadingPill = document.getElementById("loadingPill");
+const hudNav = document.getElementById("hudNav");
+
+function gradeRank(g) {
+  return { no_grip: 0, fails: 0, gripped: 1, dropped: 2, "lift?": 2, misplaced: 3, rough: 4, slipped: 4, tilted: 5, moves: 5, clean: 6 }[g] ?? 7;
+}
+
+function normGrade(g) {
+  if (g === "fails") return "no_grip";
+  if (g === "lift?") return "dropped";
+  if (g === "rough") return "slipped";
+  if (g === "moves") return "tilted";
+  return g || "no_grip";
+}
+
+function showOverview() {
+  activeEntrySlug = null;
+  overviewPane.classList.remove("hidden");
+  playerPane.classList.add("hidden");
+  renderSidebar();
+  renderOverview();
+}
+
+function showPlayer() {
+  overviewPane.classList.add("hidden");
+  playerPane.classList.remove("hidden");
+  resize();
+}
+
+function loadSceneObj(scene, badgeText, badgeClass) {
+  currentScene = scene;
+  frameFloat = 0;
+  const dynamicCount = scene.bodies.filter(b => !b.static).length;
+  showTrails = dynamicCount <= 12;
+  tf.classList.toggle("on", showForces);
+  tt.classList.toggle("on", showTrails);
+  td.classList.toggle("on", showDepth);
+  cam = { az: scene.camera[0], el: scene.camera[1], dist: scene.camera[2], target: [...scene.camera[3]] };
+  document.getElementById("sceneTitle").innerHTML = `${esc(scene.title)} <span class="badge ${badgeClass}">${esc(badgeText)}</span>`;
+  document.getElementById("sceneDesc").textContent = scene.desc;
+  const chk = document.getElementById("sceneCheck");
+  chk.textContent = scene.metric;
+  chk.className = "scene-check " + badgeClass;
+  document.getElementById("scrub").max = Math.max(0, scene.frames.length - 1);
+  showPlayer();
+  render();
+}
+
+function esc(str) {
+  return String(str ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function filteredEntries(run) {
+  if (!run) return [];
+  const q = searchQuery.trim().toLowerCase();
+  const list = run.entries.filter(e => {
+    const ap = e.later_edge ? "edge" : (e.approach || "side");
+    if (approachFilter !== "all" && ap !== approachFilter) return false;
+    if (gradeFilter !== "all" && normGrade(e.grade) !== gradeFilter) return false;
+    if (q && !e.name.toLowerCase().includes(q) && !e.mode.toLowerCase().includes(q) && !ap.includes(q)) return false;
+    return true;
+  });
+  list.sort((a, b) => {
+    let av, bv;
+    if (sortCol === "grade") { av = gradeRank(a.grade); bv = gradeRank(b.grade); }
+    else if (sortCol === "name") { av = a.name; bv = b.name; }
+    else { av = a[sortCol]; bv = b[sortCol]; }
+    if (av < bv) return sortAsc ? -1 : 1;
+    if (av > bv) return sortAsc ? 1 : -1;
+    return a.name.localeCompare(b.name);
+  });
+  return list;
+}
+
+function buildLatestRun() {
+  if (runs.length === 0) return null;
+  const bySlug = new Map();
+  // `runs` is already sorted newest-first from /api/runs
+  for (const r of runs) {
+    for (const e of r.entries) {
+      if (!bySlug.has(e.slug)) {
+        bySlug.set(e.slug, { ...e, _runId: r.id, _when: r.created_at.slice(5, 16), _runNote: r.note || r.id });
+      }
+    }
+  }
+  const entries = [...bySlug.values()];
+  const counts = { total: entries.length, clean: 0, tilted: 0, slipped: 0, misplaced: 0, dropped: 0, gripped: 0, no_grip: 0 };
+  for (const e of entries) {
+    const g = normGrade(e.grade);
+    counts[g] = (counts[g] || 0) + 1;
+  }
+  return {
+    id: "latest",
+    isLatest: true,
+    created_at: runs[0].created_at,
+    version: runs[0].version,
+    function: "Latest result per object across all saved runs",
+    model: runs[0].model,
+    note: "★ Latest per object (all runs merged)",
+    params: `${runs.length} runs merged · click any row to inspect its newest 3D replay`,
+    wall_ms: 0,
+    counts,
+    entries,
+  };
+}
+
+function getActiveRun() {
+  if (activeRunIdx === -1) return buildLatestRun();
+  return runs[activeRunIdx] || null;
+}
+
+function renderRunPicker() {
+  const sel = document.getElementById("runSelect");
+  const mini = document.getElementById("runMini");
+  sel.innerHTML = "";
+  if (runs.length === 0) {
+    sel.innerHTML = `<option>No saved runs yet</option>`;
+    mini.textContent = "Run bench_grip to save a run.";
+    return;
+  }
+  const latest = buildLatestRun();
+  const lOpt = document.createElement("option");
+  lOpt.value = -1;
+  lOpt.textContent = `★ Latest per object (${latest.counts.clean}/${latest.counts.total} clean)`;
+  sel.appendChild(lOpt);
+  runs.forEach((r, i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    const tag = r.note ? ` — ${r.note}` : "";
+    opt.textContent = `${r.created_at.slice(0, 16)}${tag} (${r.counts.clean}/${r.counts.total} clean)`;
+    sel.appendChild(opt);
+  });
+  sel.value = activeRunIdx;
+  const r = getActiveRun();
+  mini.innerHTML = `<span style="color:var(--ok)"><b>${r.counts.clean||0}</b> clean</span><span style="color:var(--tilted)"><b>${r.counts.tilted||0}</b> tilt</span><span style="color:var(--slipped)"><b>${r.counts.slipped||0}</b> slip</span><span style="color:var(--misplaced)"><b>${r.counts.misplaced||0}</b> off</span><span style="color:var(--dropped)"><b>${r.counts.dropped||0}</b> drop</span><span style="color:var(--nogrip)"><b>${(r.counts.gripped||0)+(r.counts.no_grip||0)}</b> none</span>`;
+}
+
+function renderSidebar() {
+  const list = document.getElementById("sceneList");
+  list.innerHTML = "";
+  if (appTab === "runs") {
+    const run = getActiveRun();
+    const entries = filteredEntries(run);
+    entries.forEach(e => {
+      const btn = document.createElement("button");
+      btn.className = "scene-btn" + (activeEntrySlug === e.slug ? " active" : "");
+      btn.innerHTML = `
+        <div class="scene-top">
+          <span>${esc(e.name)}</span>
+          <span class="badge ${normGrade(e.grade)}">${esc(normGrade(e.grade))}</span>
+        </div>
+        <div class="scene-metric">${e.mass_g.toFixed(0)} g · ${esc(e.mode)} · lift ${e.lifted_mm.toFixed(0)} mm · ${e.tilt_deg.toFixed(1)}°</div>
+      `;
+      btn.onclick = () => openRunEntry(run, e.slug);
+      list.appendChild(btn);
+    });
+  } else {
+    if (!demos) return;
+    demos.forEach((s, i) => {
+      const btn = document.createElement("button");
+      btn.className = "scene-btn" + (activeDemoIdx === i ? " active" : "");
+      btn.innerHTML = `
+        <div class="scene-top">
+          <span>${esc(s.title)}</span>
+          <span class="badge ${s.passed ? "ok" : "fail"}">${s.passed ? "PASS" : "FAIL"}</span>
+        </div>
+        <div class="scene-metric">${esc(s.metric)}</div>
+      `;
+      btn.onclick = () => openDemo(i);
+      list.appendChild(btn);
+    });
+  }
+}
+
+function renderOverview() {
+  const root = document.getElementById("overviewContent");
+  const run = getActiveRun();
+  if (!run) {
+    root.innerHTML = `<div class="empty-state">No grip runs found in <code>runs/</code> yet.<br><br>Run <code>cargo run --release --bin bench_grip -- --note "baseline"</code> and click <b>↻ Refresh</b>.</div>`;
+    return;
+  }
+  const c = run.counts;
+  const entries = filteredEntries(run);
+  const rows = entries.map(e => {
+    const ap = e.later_edge ? "edge" : (e.approach || "side");
+    const off = (e.place_err_mm ?? 0);
+    return `
+    <tr data-slug="${esc(e.slug)}">
+      <td class="obj-name">${esc(e.name)}</td>
+      <td><span class="mode-pill">${ap}</span></td>
+      <td class="r">${e.mass_g.toFixed(0)} g</td>
+      <td><span class="mode-pill">${esc(e.mode)}</span></td>
+      <td><span class="badge ${normGrade(e.grade)}">${esc(normGrade(e.grade))}</span></td>
+      <td class="r">${e.lifted_mm.toFixed(0)} mm</td>
+      <td class="r">${off.toFixed(0)} mm</td>
+      <td class="r">${(e.carry_slip_mm ?? 0).toFixed(1)} mm</td>
+      <td class="r">${e.tilt_deg.toFixed(1)}° / ${(e.carry_tilt_deg ?? 0).toFixed(1)}°</td>
+      <td class="r">${e.shove_mm.toFixed(1)} mm</td>
+      <td class="r">${e.thumb_dot >= 0 ? "+" : ""}${e.thumb_dot.toFixed(2)} / ${e.finger_dot >= 0 ? "+" : ""}${e.finger_dot.toFixed(2)}</td>
+      <td class="note-cell">${esc(run.isLatest && e._when ? `${e._when}${e.reason ? " · " + e.reason : ""}` : e.reason)}</td>
+    </tr>
+  `;
+  }).join("");
+  const arrow = col => sortCol === col ? (sortAsc ? " ↑" : " ↓") : "";
+  root.innerHTML = `
+    <div class="run-header">
+      <div class="run-title-row">
+        <h2 class="run-title">${esc(run.note || run.id)}</h2>
+        <span class="mode-pill">${esc(run.id)}</span>
+      </div>
+      <div class="meta-grid">
+        <span>When: <b>${esc(run.created_at)}</b></span>
+        <span>Version: <b>${esc(run.version)}</b></span>
+        <span>Function: <b>${esc(run.function)}</b></span>
+        <span>Model: <b>${esc(run.model)}</b></span>
+        <span>Params: <b>${esc(run.params)}</b></span>
+        <span>Wall time: <b>${(run.wall_ms / 1000).toFixed(2)} s</b> (${(run.wall_ms / Math.max(1, c.total)).toFixed(0)} ms/obj)</span>
+      </div>
+    </div>
+    <div class="summary-row" style="margin:14px 0">
+      <div class="stat-card"><span class="lbl">Clean</span><span class="num clean">${c.clean||0}</span></div>
+      <div class="stat-card"><span class="lbl">Tilted</span><span class="num tilted">${c.tilted||0}</span></div>
+      <div class="stat-card"><span class="lbl">Slipped</span><span class="num slipped">${c.slipped||0}</span></div>
+      <div class="stat-card"><span class="lbl">Misplaced</span><span class="num misplaced">${c.misplaced||0}</span></div>
+      <div class="stat-card"><span class="lbl">Dropped</span><span class="num dropped">${c.dropped||0}</span></div>
+      <div class="stat-card"><span class="lbl">Gripped</span><span class="num gripped">${c.gripped||0}</span></div>
+      <div class="stat-card"><span class="lbl">No Grip</span><span class="num no_grip">${c.no_grip||0}</span></div>
+    </div>
+    <div class="table-wrap">
+      <table class="run-table">
+        <thead>
+          <tr>
+            <th data-sort="name">Object${arrow("name")}</th>
+            <th data-sort="approach">From${arrow("approach")}</th>
+            <th class="r" data-sort="mass_g">Mass${arrow("mass_g")}</th>
+            <th data-sort="mode">Mode${arrow("mode")}</th>
+            <th data-sort="grade">Grade${arrow("grade")}</th>
+            <th class="r" data-sort="lifted_mm">Peak${arrow("lifted_mm")}</th>
+            <th class="r" data-sort="place_err_mm">Place Off${arrow("place_err_mm")}</th>
+            <th class="r" data-sort="carry_slip_mm">Slip${arrow("carry_slip_mm")}</th>
+            <th class="r" data-sort="tilt_deg">End / Carry°${arrow("tilt_deg")}</th>
+            <th class="r" data-sort="shove_mm">Shove${arrow("shove_mm")}</th>
+            <th class="r" data-sort="thumb_dot">Pad th / fg${arrow("thumb_dot")}</th>
+            <th>Flags / Notes</th>
+          </tr>
+        </thead>
+        <tbody>${rows || `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:24px">No objects match the current filter.</td></tr>`}</tbody>
+      </table>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:10px">Click any row to open the interactive 3D replay (orbit, scrub, Depth, Forces, Thumb view).</div>
+  `;
+  root.querySelectorAll("th[data-sort]").forEach(th => {
+    th.onclick = () => {
+      const col = th.dataset.sort;
+      if (sortCol === col) sortAsc = !sortAsc;
+      else { sortCol = col; sortAsc = col === "name" || col === "grade"; }
+      renderOverview();
+    };
+  });
+  root.querySelectorAll("tbody tr[data-slug]").forEach(tr => {
+    tr.onclick = () => openRunEntry(run, tr.dataset.slug);
+  });
+}
+
+async function openRunEntry(run, slug) {
+  const entry = run.entries.find(e => e.slug === slug);
+  if (!entry) return;
+  activeEntrySlug = slug;
+  hudNav.classList.remove("hidden");
+  renderSidebar();
+  showPlayer();
+  const realRunId = entry._runId || run.id;
+  const key = `${realRunId}/${entry.file}`;
+  if (sceneCache.has(key)) {
+    loadSceneObj(sceneCache.get(key), entry.grade, entry.grade);
+    return;
+  }
+  loadingPill.classList.remove("hidden");
+  try {
+    const res = await fetch(`/runs/${encodeURIComponent(realRunId)}/${encodeURIComponent(entry.file)}`);
+    const scene = await res.json();
+    sceneCache.set(key, scene);
+    if (activeEntrySlug === slug) {
+      loadSceneObj(scene, entry.grade, entry.grade);
+    }
+  } finally {
+    loadingPill.classList.add("hidden");
+  }
+}
+
+async function ensureDemos() {
+  if (demos) return;
+  loadingPill.classList.remove("hidden");
+  try {
+    const res = await fetch("/demos.json");
+    demos = await res.json();
+  } finally {
+    loadingPill.classList.add("hidden");
+  }
+}
+
+function openDemo(idx) {
+  if (!demos || !demos[idx]) return;
+  activeDemoIdx = idx;
+  hudNav.classList.add("hidden");
+  renderSidebar();
+  const s = demos[idx];
+  loadSceneObj(s, s.passed ? "PASS" : "FAIL", s.passed ? "ok" : "fail");
+}
+
+async function fetchRuns(keepSelection = false) {
+  const prevId = keepSelection ? (activeRunIdx === -1 ? "latest" : (runs[activeRunIdx] && runs[activeRunIdx].id)) : "latest";
+  const res = await fetch("/api/runs");
+  runs = await res.json();
+  sceneCache.clear();
+  if (prevId === "latest") {
+    activeRunIdx = -1;
+  } else if (prevId) {
+    const found = runs.findIndex(r => r.id === prevId);
+    activeRunIdx = found >= 0 ? found : -1;
+  } else {
+    activeRunIdx = -1;
+  }
+  renderRunPicker();
+  renderSidebar();
+  if (appTab === "runs") showOverview();
+}
+
+// UI event wiring
+document.getElementById("tabRuns").onclick = () => {
+  appTab = "runs";
+  document.getElementById("tabRuns").classList.add("active");
+  document.getElementById("tabDemos").classList.remove("active");
+  document.getElementById("runsControls").classList.remove("hidden");
+  renderSidebar();
+  const r = getActiveRun();
+  if (activeEntrySlug && r) openRunEntry(r, activeEntrySlug);
+  else showOverview();
+};
+document.getElementById("tabDemos").onclick = async () => {
+  appTab = "demos";
+  document.getElementById("tabDemos").classList.add("active");
+  document.getElementById("tabRuns").classList.remove("active");
+  document.getElementById("runsControls").classList.add("hidden");
+  await ensureDemos();
+  renderSidebar();
+  openDemo(activeDemoIdx);
+};
+document.getElementById("refreshBtn").onclick = () => fetchRuns(true);
+document.getElementById("runSelect").onchange = e => {
+  activeRunIdx = Number(e.target.value);
+  activeEntrySlug = null;
+  renderRunPicker();
+  renderSidebar();
+  showOverview();
+};
+document.getElementById("objSearch").oninput = e => {
+  searchQuery = e.target.value;
+  renderSidebar();
+  if (!overviewPane.classList.contains("hidden")) renderOverview();
+};
+document.querySelectorAll("#approachRow .fchip").forEach(btn => {
+  btn.onclick = () => {
+    approachFilter = btn.dataset.a;
+    document.querySelectorAll("#approachRow .fchip").forEach(b => b.classList.toggle("active", b === btn));
+    renderSidebar();
+    if (!overviewPane.classList.contains("hidden")) renderOverview();
+  };
+});
+document.querySelectorAll("#filterRow .fchip").forEach(btn => {
+  btn.onclick = () => {
+    gradeFilter = btn.dataset.f;
+    document.querySelectorAll("#filterRow .fchip").forEach(b => b.classList.toggle("active", b === btn));
+    renderSidebar();
+    if (!overviewPane.classList.contains("hidden")) renderOverview();
+  };
+});
+document.getElementById("backOverviewBtn").onclick = showOverview;
+function stepObject(dir) {
+  const run = getActiveRun();
+  if (!run) return;
+  const entries = filteredEntries(run);
+  if (entries.length === 0) return;
+  const i = entries.findIndex(e => e.slug === activeEntrySlug);
+  const next = entries[(i + dir + entries.length) % entries.length];
+  openRunEntry(run, next.slug);
+}
+document.getElementById("prevObjBtn").onclick = () => stepObject(-1);
+document.getElementById("nextObjBtn").onclick = () => stepObject(1);
+
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener("pointerdown", e => {
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  cam.az -= dx * 0.008;
+  cam.el = Math.max(-1.45, Math.min(1.52, cam.el + dy * 0.008));
+  render();
+});
+canvas.addEventListener("pointerup", () => { dragging = false; });
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  cam.dist = Math.max(0.18, Math.min(4.0, cam.dist * Math.exp(e.deltaY * 0.0012)));
+  render();
+}, { passive: false });
+
+const playBtn = document.getElementById("playBtn");
+playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? "Pause" : "Play"; };
+document.getElementById("prevBtn").onclick = () => {
+  playing = false; playBtn.textContent = "Play";
+  frameFloat = Math.max(0, Math.floor(frameFloat) - 1); render();
+};
+document.getElementById("nextBtn").onclick = () => {
+  if (!currentScene) return;
+  playing = false; playBtn.textContent = "Play";
+  frameFloat = Math.min(currentScene.frames.length - 1, Math.floor(frameFloat) + 1); render();
+};
+document.getElementById("scrub").oninput = e => {
+  playing = false; playBtn.textContent = "Play";
+  frameFloat = Number(e.target.value); render();
+};
+document.getElementById("speedSel").onchange = e => { speed = Number(e.target.value); };
+
+td.onclick = () => { showDepth = !showDepth; td.classList.toggle("on", showDepth); render(); };
+tf.onclick = () => { showForces = !showForces; tf.classList.toggle("on", showForces); render(); };
+tt.onclick = () => { showTrails = !showTrails; tt.classList.toggle("on", showTrails); render(); };
+
+// --- Clickable Time-Series Graph (Lift z, Tilt°, Thumb N, Fingers N) ---
+let showGraph = true;
+const tg = document.getElementById("toggleGraph");
+const graphBar = document.getElementById("graphBar");
+const graphCanvas = document.getElementById("graphCanvas");
+const graphReadout = document.getElementById("graphReadout");
+const gCtx = graphCanvas.getContext("2d");
+
+tg.onclick = () => {
+  showGraph = !showGraph;
+  tg.classList.toggle("on", showGraph);
+  graphBar.classList.toggle("hidden", !showGraph);
+  resize();
+  render();
+};
+
+function quatUp(q) {
+  const [w, x, y, z] = q;
+  return [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)];
+}
+
+function drawGraph(s, curIdx) {
+  if (!showGraph || !s || !s.frames || s.frames.length < 2) return;
+  const dpr = window.devicePixelRatio || 1;
+  const r = graphCanvas.getBoundingClientRect();
+  const W = Math.max(1, Math.floor(r.width * dpr));
+  const H = Math.max(1, Math.floor(r.height * dpr));
+  if (graphCanvas.width !== W || graphCanvas.height !== H) {
+    graphCanvas.width = W;
+    graphCanvas.height = H;
+  }
+  gCtx.clearRect(0, 0, W, H);
+  // Target object is body[1] when plane is body[0]
+  const bi = s.bodies.length > 1 && s.bodies[0].kind === "plane" ? 1 : 0;
+  const n = s.frames.length;
+  const z0 = s.frames[0].bodies[bi].p[2];
+  const u0 = quatUp(s.frames[0].bodies[bi].q);
+  const lifts = new Array(n);
+  const tilts = new Array(n);
+  const ths = new Array(n);
+  const fgs = new Array(n);
+  let maxLift = 100, maxTilt = 45, maxF = 6;
+  for (let i = 0; i < n; i++) {
+    const fr = s.frames[i];
+    const lift = (fr.bodies[bi].p[2] - z0) * 1000;
+    const u = quatUp(fr.bodies[bi].q);
+    const dotp = Math.max(-1, Math.min(1, u[0]*u0[0] + u[1]*u0[1] + u[2]*u0[2]));
+    const tilt = Math.acos(dotp) * 180 / Math.PI;
+    const fl = fr.feel;
+    lifts[i] = lift;
+    tilts[i] = tilt;
+    ths[i] = fl ? fl.th : 0;
+    fgs[i] = fl ? fl.fg : 0;
+    if (lift > maxLift) maxLift = lift;
+    if (tilt > maxTilt) maxTilt = tilt;
+    if (ths[i] > maxF) maxF = ths[i];
+    if (fgs[i] > maxF) maxF = fgs[i];
+  }
+  const pad = 6 * dpr;
+  const plotH = H - pad * 2;
+  const drawSeries = (arr, maxV, minV, color, width) => {
+    gCtx.strokeStyle = color;
+    gCtx.lineWidth = width * dpr;
+    gCtx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * W;
+      const y = H - pad - ((arr[i] - minV) / Math.max(1e-6, maxV - minV)) * plotH;
+      if (i === 0) gCtx.moveTo(x, y); else gCtx.lineTo(x, y);
+    }
+    gCtx.stroke();
+  };
+  // Horizontal faint midline
+  gCtx.strokeStyle = "rgba(255,255,255,0.06)";
+  gCtx.lineWidth = 1;
+  gCtx.beginPath(); gCtx.moveTo(0, H/2); gCtx.lineTo(W, H/2); gCtx.stroke();
+
+  drawSeries(lifts, maxLift, -10, "#34d399", 1.8);
+  drawSeries(tilts, maxTilt, 0, "#fbbf24", 1.6);
+  if (s.frames[0].feel) {
+    drawSeries(ths, maxF, 0, "#60a5fa", 1.2);
+    drawSeries(fgs, maxF, 0, "#f472b6", 1.2);
+  }
+  // Playhead cursor
+  const cx = (curIdx / Math.max(1, n - 1)) * W;
+  gCtx.strokeStyle = "rgba(255,255,255,0.85)";
+  gCtx.lineWidth = 1.5 * dpr;
+  gCtx.beginPath(); gCtx.moveTo(cx, 0); gCtx.lineTo(cx, H); gCtx.stroke();
+
+  const cf = s.frames[curIdx];
+  const fl = cf.feel;
+  graphReadout.textContent = `t=${cf.t.toFixed(2)}s · z=${lifts[curIdx].toFixed(1)}mm · tilt=${tilts[curIdx].toFixed(1)}°` +
+    (fl ? ` · th=${fl.th.toFixed(1)}N · fg=${fl.fg.toFixed(1)}N` : "");
+}
+
+graphCanvas.addEventListener("pointerdown", e => {
+  if (!currentScene) return;
+  const r = graphCanvas.getBoundingClientRect();
+  const u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  playing = false; playBtn.textContent = "Play";
+  frameFloat = u * (currentScene.frames.length - 1);
+  render();
+});
+
+document.querySelectorAll("[data-view]").forEach(btn => {
+  btn.onclick = () => {
+    const v = btn.dataset.view;
+    if (v === "iso")   { cam.az = -0.78; cam.el = 0.48; }
+    if (v === "front") { cam.az = -Math.PI / 2; cam.el = 0.06; }
+    if (v === "side")  { cam.az = 0; cam.el = 0.06; }
+    if (v === "thumb") { cam.az = 0.72; cam.el = 0.25; }
+    if (v === "top")   { cam.az = -Math.PI / 2; cam.el = 1.50; }
+    render();
+  };
+});
+
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.code === "Space" && !playerPane.classList.contains("hidden")) { e.preventDefault(); playBtn.click(); }
+  if (e.code === "KeyD" && !playerPane.classList.contains("hidden"))  { td.click(); }
+  if (e.code === "KeyG" && !playerPane.classList.contains("hidden"))  { tg.click(); }
+  if (e.code === "Escape" && appTab === "runs" && !playerPane.classList.contains("hidden")) { showOverview(); }
+});
+
+function tick(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (playing && currentScene && !playerPane.classList.contains("hidden")) {
+    frameFloat += (dt * speed) / currentScene.frame_dt;
+    if (frameFloat >= currentScene.frames.length) frameFloat = 0;
+    render();
+  }
+  requestAnimationFrame(tick);
+}
+
+fetchRuns(false);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

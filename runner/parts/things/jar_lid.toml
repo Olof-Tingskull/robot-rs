@@ -1,0 +1,16 @@
+# jar lid: cylinder, standing, 70 x 12 mm, 20 g.
+
+[material.jar_lid]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "jar_lid"
+shape = "cylinder"
+radius = 0.035
+half_height = 0.006
+pos = [0.0, 0.0, 0.006]
+mass = 0.02
+material = "jar_lid"
+color = "#38bdf8"

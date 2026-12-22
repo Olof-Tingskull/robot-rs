@@ -1,0 +1,15 @@
+# pasta box: box, 85 x 45 x 260 mm, 520 g.
+
+[material.pasta_box]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "pasta_box"
+shape = "box"
+half = [0.0425, 0.0225, 0.13]
+pos = [0.0, 0.0, 0.13]
+mass = 0.52
+material = "pasta_box"
+color = "#34d399"

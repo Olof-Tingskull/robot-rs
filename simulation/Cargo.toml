@@ -1,0 +1,10 @@
+[package]
+name = "sim-rs"
+version = "0.1.0"
+edition = "2024"
+description = "Deterministic physics engine; knows nothing about the robot"
+
+[dependencies]
+math = { path = "../math" }
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"

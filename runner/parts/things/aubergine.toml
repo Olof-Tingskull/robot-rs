@@ -1,0 +1,16 @@
+# aubergine: round, 200 x 80 x 80 mm, 350 g.
+
+[material.aubergine]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.0004
+
+[[body]]
+name = "aubergine"
+shape = "ellipsoid"
+radii = [0.1, 0.04, 0.04]
+pos = [0.0, 0.0, 0.04]
+mass = 0.35
+material = "aubergine"
+color = "#fbbf24"

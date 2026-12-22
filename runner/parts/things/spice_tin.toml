@@ -1,0 +1,15 @@
+# spice tin: box, 30 x 30 x 90 mm, 60 g.
+
+[material.spice_tin]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "spice_tin"
+shape = "box"
+half = [0.015, 0.015, 0.045]
+pos = [0.0, 0.0, 0.045]
+mass = 0.06
+material = "spice_tin"
+color = "#34d399"

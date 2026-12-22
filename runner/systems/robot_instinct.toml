@@ -1,0 +1,6 @@
+# The robot with the brain "instinct": plans once, then closes by feel.
+
+run = ["robot", "physics"]      # in this order, every step
+brain = "instinct"
+dt = 0.001                      # the length of a step (s)
+iterations = 36                 # rounds the physics works out the forces in each step

@@ -1,0 +1,16 @@
+# egg: round, 58 x 44 x 44 mm, 60 g.
+
+[material.egg]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.00022
+
+[[body]]
+name = "egg"
+shape = "ellipsoid"
+radii = [0.029, 0.022, 0.022]
+pos = [0.0, 0.0, 0.022]
+mass = 0.06
+material = "egg"
+color = "#fbbf24"

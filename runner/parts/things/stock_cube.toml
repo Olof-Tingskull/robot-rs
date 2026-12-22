@@ -1,0 +1,15 @@
+# stock cube: box, 40 x 30 x 25 mm, 20 g.
+
+[material.stock_cube]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "stock_cube"
+shape = "box"
+half = [0.02, 0.015, 0.0125]
+pos = [0.0, 0.0, 0.0125]
+mass = 0.02
+material = "stock_cube"
+color = "#34d399"

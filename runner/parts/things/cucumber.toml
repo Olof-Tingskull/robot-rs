@@ -1,0 +1,18 @@
+# cucumber: cylinder, lying, 44 x 220 mm, 300 g.
+
+[material.cucumber]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.00022
+
+[[body]]
+name = "cucumber"
+shape = "cylinder"
+radius = 0.022
+half_height = 0.11
+pos = [0.0, 0.0, 0.022]
+axis_angle_deg = [1.0, 0.0, 0.0, 90.0]
+mass = 0.3
+material = "cucumber"
+color = "#38bdf8"

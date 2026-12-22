@@ -1,0 +1,20 @@
+# milk carton: take it from the side, move it, put it down.
+
+seconds = 8.0
+gravity = [0.0, 0.0, -9.81]
+
+[task]
+take = "milk_carton"
+from = "side"
+move = [0.0, 0.12, 0.0]
+
+[[add]]
+part = "runner/parts/floor.toml"
+
+[[add]]
+part = "runner/parts/things/milk_carton.toml"
+
+[[add]]
+part = "robot/config/hand3.toml"
+at = [-0.1645, 0.067, 0.1]
+axis_angle_deg = [1.0, 0.0, 0.0, -90.0]

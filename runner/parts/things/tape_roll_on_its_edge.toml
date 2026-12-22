@@ -1,0 +1,18 @@
+# tape roll on its edge: cylinder, lying, 100 x 45 mm, 150 g.
+
+[material.tape_roll_on_its_edge]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.0005
+
+[[body]]
+name = "tape_roll_on_its_edge"
+shape = "cylinder"
+radius = 0.05
+half_height = 0.0225
+pos = [0.0, 0.0, 0.05]
+axis_angle_deg = [1.0, 0.0, 0.0, 90.0]
+mass = 0.15
+material = "tape_roll_on_its_edge"
+color = "#38bdf8"

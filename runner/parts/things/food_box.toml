@@ -1,0 +1,15 @@
+# food box: box, 120 x 90 x 60 mm, 250 g.
+
+[material.food_box]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "food_box"
+shape = "box"
+half = [0.06, 0.045, 0.03]
+pos = [0.0, 0.0, 0.03]
+mass = 0.25
+material = "food_box"
+color = "#34d399"

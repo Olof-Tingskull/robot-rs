@@ -1,0 +1,18 @@
+# marker: cylinder, lying, 15 x 130 mm, 15 g.
+
+[material.marker]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 7.5e-5
+
+[[body]]
+name = "marker"
+shape = "cylinder"
+radius = 0.0075
+half_height = 0.065
+pos = [0.0, 0.0, 0.0075]
+axis_angle_deg = [1.0, 0.0, 0.0, 90.0]
+mass = 0.015
+material = "marker"
+color = "#38bdf8"

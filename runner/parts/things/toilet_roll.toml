@@ -1,0 +1,16 @@
+# toilet roll: cylinder, standing, 105 x 100 mm, 100 g.
+
+[material.toilet_roll]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "toilet_roll"
+shape = "cylinder"
+radius = 0.0525
+half_height = 0.05
+pos = [0.0, 0.0, 0.05]
+mass = 0.1
+material = "toilet_roll"
+color = "#38bdf8"

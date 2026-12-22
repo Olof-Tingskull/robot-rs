@@ -1,0 +1,16 @@
+# tomato: round, 72 x 72 x 72 mm, 190 g.
+
+[material.tomato]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.00036
+
+[[body]]
+name = "tomato"
+shape = "sphere"
+radius = 0.036
+pos = [0.0, 0.0, 0.036]
+mass = 0.19
+material = "tomato"
+color = "#fbbf24"

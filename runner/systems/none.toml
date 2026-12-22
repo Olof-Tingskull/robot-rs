@@ -1,0 +1,5 @@
+# Nothing runs: a still scene to look at.
+
+run = []
+dt = 0.001
+iterations = 36

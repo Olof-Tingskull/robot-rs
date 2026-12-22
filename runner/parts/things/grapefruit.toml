@@ -1,0 +1,16 @@
+# grapefruit: round, 96 x 96 x 96 mm, 350 g.
+
+[material.grapefruit]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.00048
+
+[[body]]
+name = "grapefruit"
+shape = "sphere"
+radius = 0.048
+pos = [0.0, 0.0, 0.048]
+mass = 0.35
+material = "grapefruit"
+color = "#fbbf24"

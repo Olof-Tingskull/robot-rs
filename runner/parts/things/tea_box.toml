@@ -1,0 +1,15 @@
+# tea box: box, 70 x 70 x 120 mm, 120 g.
+
+[material.tea_box]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "tea_box"
+shape = "box"
+half = [0.035, 0.035, 0.06]
+pos = [0.0, 0.0, 0.06]
+mass = 0.12
+material = "tea_box"
+color = "#34d399"

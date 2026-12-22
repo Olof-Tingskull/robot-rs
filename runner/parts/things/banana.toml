@@ -1,0 +1,16 @@
+# banana: round, 180 x 36 x 36 mm, 120 g.
+
+[material.banana]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.00018
+
+[[body]]
+name = "banana"
+shape = "ellipsoid"
+radii = [0.09, 0.018, 0.018]
+pos = [0.0, 0.0, 0.018]
+mass = 0.12
+material = "banana"
+color = "#fbbf24"

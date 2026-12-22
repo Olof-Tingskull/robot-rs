@@ -1,0 +1,16 @@
+# cherry tomato: round, 30 x 30 x 30 mm, 15 g.
+
+[material.cherry_tomato]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.00015
+
+[[body]]
+name = "cherry_tomato"
+shape = "sphere"
+radius = 0.015
+pos = [0.0, 0.0, 0.015]
+mass = 0.015
+material = "cherry_tomato"
+color = "#fbbf24"

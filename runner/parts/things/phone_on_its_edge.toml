@@ -1,0 +1,15 @@
+# phone on its edge: box, 151 x 12 x 76 mm, 230 g.
+
+[material.phone_on_its_edge]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "phone_on_its_edge"
+shape = "box"
+half = [0.0755, 0.006, 0.038]
+pos = [0.0, 0.0, 0.038]
+mass = 0.23
+material = "phone_on_its_edge"
+color = "#34d399"

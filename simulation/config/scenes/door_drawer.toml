@@ -1,0 +1,80 @@
+# Standalone pure-TOML scene: Kitchen Door (hinge) & Drawer (slide).
+# Loaded and simulated directly via `ModelSpec::load_from_toml` with zero Rust changes.
+
+[model]
+name = "door_drawer"
+
+[world]
+gravity = [0.0, 0.0, -9.81]
+dt = 0.001
+iterations = 32
+
+[material.wood]
+friction = 0.6
+restitution = 0.0
+
+[[body]]
+name = "floor"
+kind = "static"
+shape = "plane"
+normal = [0.0, 0.0, 1.0]
+offset = 0.0
+material = "wood"
+
+[[body]]
+name = "door_frame"
+kind = "static"
+shape = "box"
+half = [0.018, 0.018, 0.14]
+pos = [-0.305, -0.02, 0.14]
+material = "wood"
+color = "#64748b"
+
+[[body]]
+name = "door"
+shape = "box"
+half = [0.09, 0.012, 0.12]
+pos = [-0.19, -0.02, 0.14]
+mass = 0.45
+gravity_scale = 0.0
+material = "wood"
+color = "#38bdf8"
+
+[[joint]]
+name = "door_hinge"
+kind = "hinge"
+parent = "door_frame"
+child = "door"
+anchor = [-0.28, -0.02, 0.14]
+axis = [0.0, 0.0, -1.0]
+limits_deg = [0.0, 95.0]
+damping = 0.06
+
+[[body]]
+name = "drawer_frame"
+kind = "static"
+shape = "box"
+half = [0.10, 0.018, 0.08]
+pos = [0.16, 0.14, 0.09]
+material = "wood"
+color = "#64748b"
+
+[[body]]
+name = "drawer"
+shape = "box"
+half = [0.09, 0.08, 0.055]
+pos = [0.16, 0.02, 0.09]
+mass = 0.6
+gravity_scale = 0.0
+material = "wood"
+color = "#fbbf24"
+
+[[joint]]
+name = "drawer_slide"
+kind = "slide"
+parent = "drawer_frame"
+child = "drawer"
+anchor = [0.16, 0.02, 0.09]
+axis = [0.0, -1.0, 0.0]
+limits = [0.0, 0.16]
+damping = 6.0

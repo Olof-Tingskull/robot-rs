@@ -1,0 +1,13 @@
+[package]
+name = "workbench"
+version = "0.1.0"
+edition = "2024"
+description = "Tries the robot in the simulation: runs, grades, recordings, viewer"
+
+[dependencies]
+math = { path = "../math" }
+robot = { path = "../robot" }
+sim-rs = { path = "../simulation" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"

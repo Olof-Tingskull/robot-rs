@@ -1,0 +1,15 @@
+# How well a thing was taken, moved and put down. The same limits as the older test's (robot/config/grip.toml, [levels]).
+
+min_lift_mm = 50.0              # lifted less than this: not a grip that carries
+max_push_mm = 6.0               # pushed along the table before it was lifted
+max_slip_mm = 4.0               # moved in the hand while carried
+max_carry_tilt_deg = 5.0        # tilted while carried
+max_end_tilt_deg = 3.0          # tilted where it was put down
+max_off_mm = 8.0                # from where it should have been put down
+min_pad = 0.45                  # the inside of a finger towards the thing: 1 straight at it, 0 edgeways, -1 the back
+dropped_off_mm = 80.0           # put down further off than this: dropped
+fallen_deg = 25.0               # tilted more than this in the end: fallen over
+press_n = 0.2                   # touching less than this does not count as pressing
+push_until_s = 0.9              # pushing is counted until so long after the hand began to close
+pads_from_s = 0.5               # and how the fingers press, from so long after it
+still_mm = 1.2                  # moving less than this in the last 0.3 seconds: at rest

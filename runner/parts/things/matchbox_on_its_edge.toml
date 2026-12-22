@@ -1,0 +1,15 @@
+# matchbox on its edge: box, 53 x 15 x 36 mm, 12 g.
+
+[material.matchbox_on_its_edge]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "matchbox_on_its_edge"
+shape = "box"
+half = [0.0265, 0.0075, 0.018]
+pos = [0.0, 0.0, 0.018]
+mass = 0.012
+material = "matchbox_on_its_edge"
+color = "#34d399"

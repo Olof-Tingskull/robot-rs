@@ -1,0 +1,16 @@
+# thimble: cylinder, standing, 16 x 20 mm, 5 g.
+
+[material.thimble]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "thimble"
+shape = "cylinder"
+radius = 0.008
+half_height = 0.01
+pos = [0.0, 0.0, 0.01]
+mass = 0.005
+material = "thimble"
+color = "#38bdf8"

@@ -1,0 +1,15 @@
+# bread loaf: box, 220 x 90 x 80 mm, 260 g.
+
+[material.bread_loaf]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "bread_loaf"
+shape = "box"
+half = [0.11, 0.045, 0.04]
+pos = [0.0, 0.0, 0.04]
+mass = 0.26
+material = "bread_loaf"
+color = "#34d399"

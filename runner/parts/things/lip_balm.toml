@@ -1,0 +1,16 @@
+# lip balm: cylinder, standing, 16 x 65 mm, 15 g.
+
+[material.lip_balm]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "lip_balm"
+shape = "cylinder"
+radius = 0.008
+half_height = 0.0325
+pos = [0.0, 0.0, 0.0325]
+mass = 0.015
+material = "lip_balm"
+color = "#38bdf8"

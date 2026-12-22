@@ -1,0 +1,38 @@
+# Three boxes a little above each other, and a ball on its way towards them.
+
+[material.wood]
+friction = 0.5
+
+[[body]]
+name = "box_1"
+half = [0.04, 0.04, 0.04]
+pos = [0.0, 0.0, 0.05]
+mass = 0.2
+material = "wood"
+color = "#38bdf8"
+
+[[body]]
+name = "box_2"
+half = [0.04, 0.04, 0.04]
+pos = [0.0, 0.0, 0.14]
+mass = 0.2
+material = "wood"
+color = "#fbbf24"
+
+[[body]]
+name = "box_3"
+half = [0.04, 0.04, 0.04]
+pos = [0.0, 0.0, 0.23]
+mass = 0.2
+material = "wood"
+color = "#34d399"
+
+[[body]]
+name = "ball"
+shape = "sphere"
+radius = 0.04
+pos = [-0.9, 0.0, 0.6]
+vel = [2.4, 0.0, 0.6]
+mass = 0.4
+material = "wood"
+color = "#f87171"

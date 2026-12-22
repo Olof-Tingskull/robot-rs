@@ -1,0 +1,419 @@
+# The things the hand is tried on: a designed set (the owner, 2026-11-21), one or two per kind and size, spread out in
+# their measurements, instead of 81 named kitchen things of which most were alike. Every kind of sim/world/groups.toml is
+# covered. A name is a label for people ("the tomato"); nothing in robot/ may look at it.
+#
+#   shape      cylinder | cuboid | sphere
+#   size_mm    cylinder: [width, length along its axis]   cuboid: [x, y, z] as it rests, z up   sphere: its three widths
+#   rests      a cylinder "standing" on an end or "lying" on its round side; a cuboid rests as its size says
+#   weight_g   GUESS for all: typical weights
+#   from       where the hand comes from in this thing's run: "above" or "side". It is part of the run's set-up, like
+#              the table and the thing's place; grip does not choose it.
+#
+# Every number GUESS: typical sizes, to be measured from real things when it matters.
+
+# `later = "edge"`: a thing that is not to be taken straight off the table at all (the owner, 2026-12-01: "the smaller ones we
+# have to put into another category that uses a totally different grip"): it is to be drawn to the table's edge and
+# taken from below, which is not built. It stays in the set and is still tried as the hand takes it today; the
+# website shows it apart and does not count it.
+
+[defaults]
+friction = 0.6          # GUESS   against the hand's rubber faces
+rolling = 0.01          # GUESS   a cylinder lying on its round side: its rolling resistance on the table (the force that keeps it
+                        #   rolling, over its weight). The owner, 2026-11-23: "a little, but not too much, things do roll". With
+                        #   none (until then) a can nudged at half a centimetre a second rolled on for centimetres, as on glass;
+                        #   at 0.01 it stops within a millimetre from that, within 5 mm from 3 cm a second, and a real kick of
+                        #   9 cm a second still sends it 4 cm. Not measured on a real can. (Round things like a tomato have had
+                        #   0.03 since the old project: a fruit is no ball. A thing may say its own.)
+
+# ---- Cylinder, flat (at most half as high as wide) ----
+
+[[thing]]
+name = "tea light"
+shape = "cylinder"
+size_mm = [38, 16]
+rests = "standing"
+weight_g = 15
+from = "above"
+
+[[thing]]
+name = "jar lid"
+shape = "cylinder"
+size_mm = [70, 12]
+rests = "standing"
+weight_g = 20
+from = "above"
+
+[[thing]]
+name = "tuna can"
+shape = "cylinder"
+size_mm = [86, 36]
+rests = "standing"
+weight_g = 200
+from = "above"
+
+[[thing]]
+name = "tape roll on its edge"
+shape = "cylinder"
+size_mm = [100, 45]
+rests = "lying"
+weight_g = 150
+from = "above"
+
+# ---- Cylinder, long (at least twice as long as wide) ----
+
+[[thing]]
+name = "lip balm"
+shape = "cylinder"
+size_mm = [16, 65]
+rests = "standing"
+weight_g = 15
+from = "above"
+
+[[thing]]
+name = "salt shaker"
+shape = "cylinder"
+size_mm = [36, 85]
+rests = "standing"
+weight_g = 100
+from = "side"
+
+[[thing]]
+name = "wine bottle"
+shape = "cylinder"
+size_mm = [76, 300]
+rests = "standing"
+weight_g = 1200
+from = "side"
+
+[[thing]]
+name = "big bottle"
+shape = "cylinder"
+size_mm = [90, 240]
+rests = "standing"
+weight_g = 1000
+from = "side"
+
+[[thing]]
+name = "chopstick"
+later = "edge"
+shape = "cylinder"
+size_mm = [6, 230]
+rests = "lying"
+weight_g = 8
+from = "above"
+
+[[thing]]
+name = "marker"
+shape = "cylinder"
+size_mm = [15, 130]
+rests = "lying"
+weight_g = 15
+from = "above"
+
+[[thing]]
+name = "carrot"
+shape = "cylinder"
+size_mm = [28, 170]
+rests = "lying"
+weight_g = 80
+from = "above"
+
+[[thing]]
+name = "cucumber"
+shape = "cylinder"
+size_mm = [44, 220]
+rests = "lying"
+weight_g = 300
+from = "above"
+
+[[thing]]
+name = "paper towel roll"
+shape = "cylinder"
+size_mm = [100, 230]         # a slimmer roll (the owner, 2026-12-01: at 110 mm across and 200 g it is for two hands)
+rests = "lying"
+weight_g = 165
+from = "above"
+
+# ---- Cylinder, proportional ----
+
+[[thing]]
+name = "thimble"
+shape = "cylinder"
+size_mm = [16, 20]
+rests = "standing"
+weight_g = 5
+from = "above"
+
+[[thing]]
+name = "cork"
+shape = "cylinder"
+size_mm = [24, 40]
+rests = "standing"
+weight_g = 5
+from = "above"
+
+[[thing]]
+name = "can"
+shape = "cylinder"
+size_mm = [66, 122]
+rests = "standing"
+weight_g = 350
+from = "side"
+
+[[thing]]
+name = "toilet roll"
+shape = "cylinder"
+size_mm = [105, 100]
+rests = "standing"
+weight_g = 100
+from = "side"
+
+[[thing]]
+name = "cork on its side"
+shape = "cylinder"
+size_mm = [24, 40]
+rests = "lying"
+weight_g = 5
+from = "above"
+
+[[thing]]
+name = "can on its side"
+shape = "cylinder"
+size_mm = [66, 122]
+rests = "lying"
+weight_g = 350
+from = "above"
+
+# ---- Cuboid, thin (one side at most half of the next) ----
+
+[[thing]]
+name = "gum stick"
+later = "edge"
+shape = "cuboid"
+size_mm = [70, 19, 3]
+weight_g = 3
+from = "above"
+
+[[thing]]
+name = "matchbox"
+shape = "cuboid"
+size_mm = [53, 36, 15]
+weight_g = 12
+from = "above"
+
+[[thing]]
+name = "phone"
+shape = "cuboid"
+size_mm = [151, 76, 12]
+weight_g = 230
+from = "above"
+
+[[thing]]
+name = "book"
+later = "edge"
+shape = "cuboid"
+size_mm = [210, 150, 25]
+weight_g = 400
+from = "above"
+
+[[thing]]
+name = "matchbox on its edge"
+shape = "cuboid"
+size_mm = [53, 15, 36]
+weight_g = 12
+from = "above"
+
+[[thing]]
+name = "phone on its edge"
+shape = "cuboid"
+size_mm = [151, 12, 76]
+weight_g = 230
+from = "above"
+
+[[thing]]
+name = "cereal box"
+shape = "cuboid"
+size_mm = [190, 60, 280]
+weight_g = 400
+from = "side"
+
+# ---- Cuboid, long (one side at least twice the next) ----
+
+[[thing]]
+name = "table knife"
+later = "edge"
+shape = "cuboid"
+size_mm = [210, 18, 12]
+weight_g = 80
+from = "above"
+
+[[thing]]
+name = "toothpaste box"
+shape = "cuboid"
+size_mm = [150, 35, 30]
+weight_g = 100
+from = "above"
+
+[[thing]]
+name = "butter"
+shape = "cuboid"
+size_mm = [130, 65, 45]
+weight_g = 250
+from = "above"
+
+[[thing]]
+name = "bread loaf"
+shape = "cuboid"
+size_mm = [220, 90, 80]       # a small loaf (the owner, 2026-12-01: at 280 x 110 x 100 and 500 g it was just too big for the hand)
+weight_g = 260
+from = "above"
+
+[[thing]]
+name = "lipstick box"
+shape = "cuboid"
+size_mm = [18, 18, 70]
+weight_g = 20
+from = "above"
+
+[[thing]]
+name = "spice tin"
+shape = "cuboid"
+size_mm = [30, 30, 90]
+weight_g = 60
+from = "side"
+
+[[thing]]
+name = "milk carton"
+shape = "cuboid"
+size_mm = [70, 70, 200]
+weight_g = 1050
+from = "side"
+
+[[thing]]
+name = "pasta box"
+shape = "cuboid"
+size_mm = [85, 45, 260]
+weight_g = 520
+from = "side"
+
+# ---- Cuboid, proportional ----
+
+[[thing]]
+name = "dice"
+shape = "cuboid"
+size_mm = [16, 16, 16]
+weight_g = 5
+from = "above"
+
+[[thing]]
+name = "stock cube"
+shape = "cuboid"
+size_mm = [40, 30, 25]
+weight_g = 20
+from = "above"
+
+[[thing]]
+name = "tea box"
+shape = "cuboid"
+size_mm = [70, 70, 120]
+weight_g = 120
+from = "side"
+
+[[thing]]
+name = "food box"
+shape = "cuboid"
+size_mm = [120, 90, 60]
+weight_g = 250
+from = "above"
+
+# ---- Sphere, thin (flattened: at most half as high as wide) ----
+
+[[thing]]
+name = "chocolate button"
+later = "edge"
+shape = "sphere"
+size_mm = [18, 18, 7]
+weight_g = 2
+from = "above"
+
+[[thing]]
+name = "macaron"
+shape = "sphere"
+size_mm = [45, 45, 20]
+weight_g = 20
+from = "above"
+
+[[thing]]
+name = "bun"
+shape = "sphere"
+size_mm = [100, 100, 45]
+weight_g = 60
+from = "above"
+
+# ---- Sphere, long (stretched: at least twice as long as wide) ----
+
+[[thing]]
+name = "gherkin"
+shape = "sphere"
+size_mm = [60, 18, 18]
+weight_g = 15
+from = "above"
+
+[[thing]]
+name = "banana"
+shape = "sphere"
+size_mm = [180, 36, 36]
+weight_g = 120
+from = "above"
+
+[[thing]]
+name = "sweet potato"
+shape = "sphere"
+size_mm = [160, 60, 60]
+weight_g = 300
+from = "above"         # the owner, 2026-11-23: a long round thing is taken from above, like the cucumber, not from the side
+
+[[thing]]
+name = "aubergine"
+shape = "sphere"
+size_mm = [200, 80, 80]
+weight_g = 350
+from = "above"         # the owner, 2026-11-23: a long round thing is taken from above, like the cucumber, not from the side
+
+# ---- Sphere, proportional ----
+
+[[thing]]
+name = "grape"
+later = "edge"
+shape = "sphere"
+size_mm = [18, 18, 18]
+weight_g = 5
+from = "above"
+
+[[thing]]
+name = "cherry tomato"
+shape = "sphere"
+size_mm = [30, 30, 30]
+weight_g = 15
+from = "above"
+
+[[thing]]
+name = "egg"
+shape = "sphere"
+size_mm = [58, 44, 44]
+weight_g = 60
+from = "above"
+
+[[thing]]
+name = "tomato"
+shape = "sphere"
+size_mm = [72, 72, 72]
+weight_g = 190
+from = "above"
+
+[[thing]]
+name = "grapefruit"
+shape = "sphere"
+size_mm = [96, 96, 96]
+weight_g = 350
+from = "side"

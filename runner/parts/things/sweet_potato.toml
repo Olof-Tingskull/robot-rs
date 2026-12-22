@@ -1,0 +1,16 @@
+# sweet potato: round, 160 x 60 x 60 mm, 300 g.
+
+[material.sweet_potato]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.0003
+
+[[body]]
+name = "sweet_potato"
+shape = "ellipsoid"
+radii = [0.08, 0.03, 0.03]
+pos = [0.0, 0.0, 0.03]
+mass = 0.3
+material = "sweet_potato"
+color = "#fbbf24"

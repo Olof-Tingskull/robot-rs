@@ -1,0 +1,16 @@
+# bun: round, 100 x 100 x 45 mm, 60 g.
+
+[material.bun]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.000225
+
+[[body]]
+name = "bun"
+shape = "ellipsoid"
+radii = [0.05, 0.05, 0.0225]
+pos = [0.0, 0.0, 0.0225]
+mass = 0.06
+material = "bun"
+color = "#fbbf24"

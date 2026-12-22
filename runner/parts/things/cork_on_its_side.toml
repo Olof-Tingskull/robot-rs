@@ -1,0 +1,18 @@
+# cork on its side: cylinder, lying, 24 x 40 mm, 5 g.
+
+[material.cork_on_its_side]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+rolling_friction = 0.00012
+
+[[body]]
+name = "cork_on_its_side"
+shape = "cylinder"
+radius = 0.012
+half_height = 0.02
+pos = [0.0, 0.0, 0.012]
+axis_angle_deg = [1.0, 0.0, 0.0, 90.0]
+mass = 0.005
+material = "cork_on_its_side"
+color = "#38bdf8"

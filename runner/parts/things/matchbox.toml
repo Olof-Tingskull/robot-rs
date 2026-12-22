@@ -1,0 +1,15 @@
+# matchbox: box, 53 x 36 x 15 mm, 12 g.
+
+[material.matchbox]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "matchbox"
+shape = "box"
+half = [0.0265, 0.018, 0.0075]
+pos = [0.0, 0.0, 0.0075]
+mass = 0.012
+material = "matchbox"
+color = "#34d399"

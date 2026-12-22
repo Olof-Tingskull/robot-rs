@@ -1,0 +1,15 @@
+# butter: box, 130 x 65 x 45 mm, 250 g.
+
+[material.butter]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "butter"
+shape = "box"
+half = [0.065, 0.0325, 0.0225]
+pos = [0.0, 0.0, 0.0225]
+mass = 0.25
+material = "butter"
+color = "#34d399"

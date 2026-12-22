@@ -1,0 +1,16 @@
+# tea light: cylinder, standing, 38 x 16 mm, 15 g.
+
+[material.tea_light]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "tea_light"
+shape = "cylinder"
+radius = 0.019
+half_height = 0.008
+pos = [0.0, 0.0, 0.008]
+mass = 0.015
+material = "tea_light"
+color = "#38bdf8"

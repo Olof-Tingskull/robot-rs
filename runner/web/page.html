@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runs</title>
+<style>
+  :root { --ink: #22211e; --paper: #f5f4f0; --line: #dcd9d0; --hover: #ebe8df; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: grid; grid-template-columns: 230px 250px minmax(0, 1fr); font: 15px/1.4 system-ui, sans-serif; background: var(--paper); color: var(--ink); }
+  nav, #runs { overflow: auto; padding: 16px 12px; border-right: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0 8px 12px; overflow-wrap: anywhere; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  details details, details > button { margin-left: 14px; }
+  summary { padding: 4px 8px; font-weight: 600; cursor: pointer; border-radius: 6px; }
+  summary:hover, .pick:hover { background: var(--hover); }
+  .pick { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: calc(100% - 14px); padding: 4px 8px; text-align: left; border: 0; border-radius: 6px; background: none; }
+  #runs .pick { display: block; width: 100%; padding: 8px; margin-bottom: 4px; }
+  .pick.on { background: var(--ink); color: #fff; }
+  .pick small { display: block; opacity: .7; }
+  .tag { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 13px; white-space: nowrap; color: #fff; background: #6b6a65; }
+  .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #6b6a65; }
+  .clean { background: #1f7a3f; } .tilted { background: #6c7d12; } .slipped { background: #a06a00; }
+  .misplaced { background: #b4500f; } .dropped, .no-grip { background: #b3261e; } .gripped { background: #7a4aa0; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+  #view { position: relative; min-height: 0; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #facts { position: absolute; top: 16px; left: 16px; max-width: 300px; pointer-events: none; }
+  #facts table { border-spacing: 0; font-variant-numeric: tabular-nums; }
+  #facts td { padding: 0 16px 0 0; vertical-align: top; }
+  #facts p { margin: 0 0 8px; }
+  #look { position: absolute; top: 12px; right: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  #look button, #controls button, select { padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; color: inherit; }
+  #controls { padding: 12px 16px; border-top: 1px solid var(--line); }
+  #controls > div { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  #play { width: 72px; }
+  input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); }
+  #steps { height: 24px; gap: 0 !important; flex-wrap: nowrap !important; margin: 4px 0 10px; }
+  #steps button { min-width: 0; height: 100%; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; border-radius: 0; border-width: 0 1px 0 0; background: var(--hover); }
+  #steps button.on { background: var(--ink); color: #fff; }
+  #time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (max-width: 900px) {
+    body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 32dvh minmax(0, 1fr); }
+    main { grid-column: 1 / 3; border-top: 1px solid var(--line); }
+    #runs { border-right: 0; }
+    #facts { top: 56px; max-width: 60%; font-size: 13px; }
+  }
+</style>
+
+<nav><h1>Scenes</h1><div id="tree"></div></nav>
+<section id="runs"></section>
+<main>
+  <div id="view">
+    <canvas></canvas>
+    <div id="facts"></div>
+    <div id="look">
+      <button data-look="-1.0 0.45">Corner</button>
+      <button data-look="-1.5708 0.05">Side</button>
+      <button data-look="0 0.05">Front</button>
+      <button data-look="-1.5708 1.56">Top</button>
+    </div>
+  </div>
+  <div id="controls">
+    <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Time">
+    <div id="steps"></div>
+    <div>
+      <button id="play">Play</button>
+      <button id="back" aria-label="One picture back">&lt;</button>
+      <button id="on" aria-label="One picture on">&gt;</button>
+      <select id="speed" aria-label="Speed"><option value="0.1">0.1x</option><option value="0.25">0.25x</option><option value="1" selected>1x</option><option value="2">2x</option></select>
+      <span id="time"></span>
+      <label><input id="forces" type="checkbox" checked> Forces</label>
+      <label><input id="follow" type="checkbox"> Follow the thing</label>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, text, kind) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: kind ?? "" });
+const plain = name => name.replaceAll("_", " ");
+const tagKind = tag => tag.replaceAll(" ", "-");
+
+// ---- What is chosen: the address says it, "#<scene>" or "#<scene>/<run>" ----
+let scenes = [], text = "";
+function chosen() {
+  const path = decodeURIComponent(location.hash.slice(1));
+  const scene = scenes.find(s => path === s.scene || path.startsWith(s.scene + "/"));
+  if (!scene) return {};
+  return { scene, run: scene.runs.find(r => path === scene.scene + "/" + r.folder) ?? scene.runs[0] };
+}
+const choose = (scene, run) => { location.hash = scene.scene + (run ? "/" + run.folder : ""); };
+
+async function load() {                // true if something is new
+  const now = await (await fetch("/tree")).text();
+  if (now === text) return false;
+  text = now;
+  scenes = JSON.parse(text);
+  return true;
+}
+
+// ---- The scenes, in their folders ----
+const closed = new Set();              // the folders that are folded away
+function showScenes() {
+  const root = make("div"), folders = { "": root };
+  const folder = path => {
+    if (folders[path]) return folders[path];
+    const cut = path.lastIndexOf("/"), box = make("details");
+    box.open = !closed.has(path);
+    box.ontoggle = () => box.open ? closed.delete(path) : closed.add(path);
+    box.append(make("summary", plain(path.slice(cut + 1))));
+    folder(path.slice(0, Math.max(0, cut))).append(box);
+    return folders[path] = box;
+  };
+  for (const scene of scenes) {
+    const cut = scene.scene.lastIndexOf("/");
+    const button = make("button", plain(scene.scene.slice(cut + 1)), "pick" + (scene === chosen().scene ? " on" : ""));
+    const judged = scene.runs.find(r => Object.keys(r.benchmarks).length);
+    for (const { tag } of Object.values(judged?.benchmarks ?? {})) {
+      const dot = make("span", "", "dot " + tagKind(tag));
+      dot.title = "newest: " + tag;
+      button.append(dot);
+    }
+    button.onclick = () => choose(scene);
+    folder(scene.scene.slice(0, Math.max(0, cut))).append(button);
+  }
+  $("tree").replaceChildren(scenes.length ? root : make("p", "Nothing has been run yet."));
+}
+
+// ---- The chosen scene's runs ----
+function showRuns() {
+  const { scene, run } = chosen();
+  if (!scene) return $("runs").replaceChildren();
+  $("runs").replaceChildren(make("h1", plain(scene.scene.split("/").at(-1))), ...scene.runs.map(r => {
+    const button = make("button", "", "pick" + (r === run ? " on" : ""));
+    button.append(make("b", plain(r.about.systems)), " ");
+    for (const { tag } of Object.values(r.benchmarks)) button.append(make("span", tag, "tag " + tagKind(tag)));
+    button.append(make("small", r.about.when), make("small", r.about.code ? "code " + r.about.code : ""));
+    for (const { why } of Object.values(r.benchmarks)) for (const w of why) button.append(make("small", w));
+    button.onclick = () => choose(scene, r);
+    return button;
+  }));
+}
+
+// ---- The chosen run ----
+let run = null, about = null, shown = "", now = 0, playing = false, picked = null;
+
+async function show() {
+  showScenes();
+  showRuns();
+  const { scene, run: r } = chosen();
+  const path = scene ? scene.scene + "/" + r.folder : "";
+  if (path === shown) return;
+  shown = path;
+  const answer = path ? await fetch("/run/" + path) : null;
+  const got = answer?.ok ? await answer.json() : null;
+  if (path !== shown) return;          // another was chosen meanwhile
+  const newScene = about?.scene !== scene?.scene;
+  [run, about, now, picked] = [got, got && { ...r.about, scene: scene.scene }, 0, null];
+  if (run && newScene) aim();          // the same scene again: keep looking from the same place, to compare
+  $("scrub").max = run ? run.pictures.length - 1 : 0;
+  $("facts").replaceChildren();
+  showSteps();
+  play(run && run.pictures.length > 1);
+}
+
+function play(yes) {
+  playing = !!yes;
+  $("play").textContent = playing ? "Pause" : "Play";
+}
+function go(to) {
+  if (!run) return;
+  play(false);
+  now = Math.max(0, Math.min(run.pictures.length - 1, to));
+}
+const toggle = () => { if (run && now >= run.pictures.length - 1) now = 0; play(run && !playing); };
+$("play").onclick = toggle;
+$("back").onclick = () => go(Math.floor(now) - 1);
+$("on").onclick = () => go(Math.floor(now) + 1);
+$("scrub").oninput = () => go(+$("scrub").value);
+addEventListener("keydown", e => {
+  if (e.target.matches("input[type=range], select") && e.key !== " ") return;
+  const does = { " ": toggle, ArrowLeft: $("back").onclick, ArrowRight: $("on").onclick }[e.key];
+  if (!does || e.target.matches("button, summary, input[type=checkbox]") && e.key === " ") return;
+  e.preventDefault();
+  does();
+});
+addEventListener("hashchange", show);
+
+// What the robot does and when: a strip under the time, each piece a button to go there.
+const DOING = {
+  LineUp: "lines up", PreOpen: "opens", Approach: "goes in", Close: "closes", Lift: "lifts",
+  Carry: "moves", Lower: "sets down", Release: "lets go", Retract: "leaves", Done: "done",
+};
+const doing = picture => picture.notes.find(n => n.doing)?.doing;
+let steps = [];
+function showSteps() {
+  steps = [];
+  run?.pictures.forEach((p, i) => { if (doing(p) && doing(p) !== steps.at(-1)?.what) steps.push({ what: doing(p), from: i }); });
+  $("steps").hidden = !steps.length;
+  $("steps").style.display = steps.length ? "" : "none";
+  $("steps").replaceChildren(...steps.map((step, k) => {
+    const button = step.button = make("button", DOING[step.what] ?? step.what);
+    button.title = button.textContent;
+    button.style.flex = ((steps[k + 1]?.from ?? run.pictures.length) - step.from) + " 1 0";
+    button.onclick = () => go(step.from);
+    return button;
+  }));
+}
+
+function showFacts(picture) {
+  $("scrub").value = Math.floor(now);
+  $("time").textContent = picture.t.toFixed(2) + " / " + run.pictures.at(-1).t.toFixed(2) + " s";
+  const at = steps.findLast(s => s.from <= Math.floor(now));
+  for (const step of steps) step.button.className = step === at ? "on" : "";
+  const newtons = force => Math.hypot(...force).toFixed(1) + " N";
+  const rows = [];
+  if (picked === null) {
+    for (const { feels } of picture.notes.filter(n => n.feels)) {
+      rows.push(["Thumb presses", feels.thumb_n.toFixed(1) + " N"]);
+      rows.push(["Fingers press", feels.fingers_n.reduce((a, b) => a + b).toFixed(1) + " N"]);
+      rows.push(["Palm presses", feels.palm_n.toFixed(1) + " N"]);
+    }
+  } else {
+    rows.push([plain(run.bodies[picked].name), ""], ["Middle", (picture.bodies[picked][2] * 1000).toFixed(0) + " mm up"]);
+    for (const t of picture.touches.filter(t => t.on === picked || t.by === picked))
+      rows.push(["Touches " + plain(run.bodies[t.on === picked ? t.by : t.on].name), newtons(t.force)]);
+  }
+  const table = make("table");
+  for (const [what, value] of rows) table.insertRow().append(make("td", what), make("td", value));
+  $("facts").replaceChildren(table);
+}
+
+const camera = { round: -1.0, up: 0.45, away: 0.9, at: [0, 0, 0.08] };
+// ---- Drawing: every body is one of three round or square shapes, stretched, turned and put in its place ----
+const canvas = document.querySelector("canvas");
+const gl = canvas.getContext("webgl", { antialias: true });
+
+function program() {
+  const p = gl.createProgram();
+  for (const [kind, text] of [[gl.VERTEX_SHADER, `
+      attribute vec3 point, normal; uniform mat4 eye; uniform vec3 place, size, lift; uniform vec4 turn; varying vec3 n;
+      vec3 turned(vec3 v) { return v + 2.0 * cross(turn.yzw, cross(turn.yzw, v) + turn.x * v); }
+      void main() { n = turned(normal / size); gl_Position = eye * vec4(place + turned(point * size + lift), 1.0); }`],
+    [gl.FRAGMENT_SHADER, `
+      precision mediump float; varying vec3 n; uniform vec3 color; uniform float lit;
+      void main() { float light = 0.62 + 0.38 * dot(normalize(n), vec3(0.36, -0.48, 0.8)); gl_FragColor = vec4(color * mix(1.0, light, lit), 1.0); }`]]) {
+    const s = gl.createShader(kind);
+    gl.shaderSource(s, text); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p); gl.useProgram(p);
+  return p;
+}
+const prog = program();
+const uniform = Object.fromEntries(["eye", "place", "size", "lift", "turn", "color", "lit"].map(n => [n, gl.getUniformLocation(prog, n)]));
+const attribute = { point: gl.getAttribLocation(prog, "point"), normal: gl.getAttribLocation(prog, "normal") };
+gl.enableVertexAttribArray(attribute.point);
+gl.enableVertexAttribArray(attribute.normal);
+gl.enable(gl.DEPTH_TEST);
+
+function mesh(triangles) {             // a list of corners, each [x, y, z, normal x, y, z]
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(triangles.flat()), gl.STATIC_DRAW);
+  return { buffer, count: triangles.length };
+}
+const square = (a, b, c, d) => [a, b, c, a, c, d];
+function boxMesh() {
+  const out = [];
+  for (let axis = 0; axis < 3; axis++) for (const side of [-1, 1]) {
+    const corner = (u, v) => { const p = [0, 0, 0], n = [0, 0, 0]; p[axis] = n[axis] = side; p[(axis + 1) % 3] = u; p[(axis + 2) % 3] = v; return [...p, ...n]; };
+    out.push(...square(corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)));
+  }
+  return mesh(out);
+}
+const ROUND = 32;
+function ballMesh() {
+  const at = (i, j) => { const a = i / ROUND * 2 * Math.PI, b = (j / 16 - 0.5) * Math.PI, p = [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)]; return [...p, ...p]; };
+  const out = [];
+  for (let i = 0; i < ROUND; i++) for (let j = 0; j < 16; j++) out.push(...square(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)));
+  return mesh(out);
+}
+function cylinderMesh() {
+  const out = [];
+  for (let i = 0; i < ROUND; i++) {
+    const [a, b] = [i, i + 1].map(k => k / ROUND * 2 * Math.PI).map(t => [Math.cos(t), Math.sin(t)]);
+    out.push(...square([...a, -1, ...a, 0], [...b, -1, ...b, 0], [...b, 1, ...b, 0], [...a, 1, ...a, 0]));
+    for (const z of [-1, 1]) out.push([0, 0, z, 0, 0, z], [...a, z, 0, 0, z], [...b, z, 0, 0, z]);
+  }
+  return mesh(out);
+}
+const meshes = { box: boxMesh(), ball: ballMesh(), cylinder: cylinderMesh() };
+const lines = gl.createBuffer();
+
+let flat = false;                      // true: one plain colour, no light
+function draw(m, place, turn, size, color, lift = [0, 0, 0]) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.buffer);
+  gl.vertexAttribPointer(attribute.point, 3, gl.FLOAT, false, 24, 0);
+  gl.vertexAttribPointer(attribute.normal, 3, gl.FLOAT, false, 24, 12);
+  gl.uniform3fv(uniform.place, place); gl.uniform4fv(uniform.turn, turn);
+  gl.uniform3fv(uniform.size, size); gl.uniform3fv(uniform.lift, lift);
+  gl.uniform3fv(uniform.color, color); gl.uniform1f(uniform.lit, flat ? 0 : 1);
+  gl.drawArrays(gl.TRIANGLES, 0, m.count);
+}
+function drawLines(points, color) {    // pairs of points
+  gl.bindBuffer(gl.ARRAY_BUFFER, lines);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flatMap(p => [...p, 0, 0, 1])), gl.DYNAMIC_DRAW);
+  gl.vertexAttribPointer(attribute.point, 3, gl.FLOAT, false, 24, 0);
+  gl.vertexAttribPointer(attribute.normal, 3, gl.FLOAT, false, 24, 12);
+  gl.uniform3fv(uniform.place, [0, 0, 0]); gl.uniform4fv(uniform.turn, [1, 0, 0, 0]);
+  gl.uniform3fv(uniform.size, [1, 1, 1]); gl.uniform3fv(uniform.lift, [0, 0, 0]);
+  gl.uniform3fv(uniform.color, color); gl.uniform1f(uniform.lit, 0);
+  gl.drawArrays(gl.LINES, 0, points.length);
+}
+const rgb = hex => [1, 3, 5].map(i => parseInt((/^#[0-9a-f]{6}$/i.test(hex) ? hex : "#8a94a6").slice(i, i + 2), 16) / 255);
+
+// ---- The camera ----
+function aim() {                       // at the middle of everything that is not floor, from far enough to see it
+  const seen = run.pictures[0].bodies.filter((_, i) => !["plane", "point"].includes(run.bodies[i].shape));
+  if (!seen.length) return;
+  const low = [0, 1, 2].map(k => Math.min(...seen.map(b => b[k]))), high = [0, 1, 2].map(k => Math.max(...seen.map(b => b[k])));
+  camera.at = low.map((v, k) => (v + high[k]) / 2 + (about.task?.move[k] ?? 0) / 2);
+  camera.away = 0.4 + 0.7 * Math.hypot(...low.map((v, k) => high[k] - v));
+}
+function axes() {
+  const [cu, su, cr, sr] = [Math.cos(camera.up), Math.sin(camera.up), Math.cos(camera.round), Math.sin(camera.round)];
+  return { back: [cu * cr, cu * sr, su], right: [-sr, cr, 0], up: [-su * cr, -su * sr, cu] };
+}
+function eye() {
+  const { back, right, up } = axes();
+  const from = camera.at.map((v, k) => v + back[k] * camera.away);
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const wide = canvas.width / canvas.height, f = 1.9 * Math.min(1, wide), near = 0.01, far = 20;
+  const [x, y, z] = [right, up, back].map(a => [...a, -dot(a, from)]);
+  const m = [x.map(v => v * f / wide), y.map(v => v * f), z.map((v, k) => v * (far + near) / (near - far) + (k === 3 ? 2 * far * near / (near - far) : 0)), z.map(v => -v)];
+  return [0, 1, 2, 3].flatMap(c => m.map(row => row[c]));
+}
+const zoom = by => { camera.away = Math.max(0.1, Math.min(8, camera.away * by)); };
+const turn = (dx, dy) => { camera.round -= dx * 0.008; camera.up = Math.max(-0.1, Math.min(1.56, camera.up + dy * 0.008)); };
+function slide(dx, dy) {
+  const { right, up } = axes(), m = camera.away / (0.95 * Math.min(canvas.clientHeight, canvas.clientWidth));
+  camera.at = camera.at.map((v, k) => v + (up[k] * dy - right[k] * dx) * m);
+}
+for (const button of document.querySelectorAll("[data-look]"))
+  button.onclick = () => { [camera.round, camera.up] = button.dataset.look.split(" ").map(Number); if (run) aim(); };
+
+// Drag to turn; with shift, the right button or two fingers to slide; roll or pinch to come closer; click a thing to pick it.
+const fingers = new Map();
+let still = false;
+canvas.oncontextmenu = e => e.preventDefault();
+canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); still = fingers.size === 1; };
+canvas.onpointercancel = e => fingers.delete(e.pointerId);
+canvas.onpointerup = e => {
+  fingers.delete(e.pointerId);
+  if (still && run && e.button === 0) picked = under(e);
+};
+let moved = 0;
+canvas.onpointermove = e => {
+  const before = fingers.get(e.pointerId);
+  if (!before) return;
+  const [dx, dy] = [e.clientX - before[0], e.clientY - before[1]];
+  moved = still ? moved + Math.hypot(dx, dy) : 0;
+  if (moved > 4) still = false;
+  const apart = () => { const [a, b] = [...fingers.values()]; return Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])); };
+  const was = fingers.size === 2 ? apart() : 0;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size === 2) { zoom(was / apart()); slide(dx / 2, dy / 2); }
+  else if (e.shiftKey || e.buttons & 2) slide(dx, dy);
+  else turn(dx, dy);
+};
+canvas.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+
+// ---- Every time the screen is drawn ----
+function drawBodies(picture, colorOf) {
+  run.bodies.forEach(({ shape, size }, i) => {
+    const b = picture.bodies[i], place = b.slice(0, 3), turn = b.slice(3), color = colorOf(i);
+    if (shape === "capsule") {
+      draw(meshes.cylinder, place, turn, size, color);
+      for (const side of [-1, 1]) draw(meshes.ball, place, turn, [size[0], size[0], size[0]], color, [0, 0, side * size[2]]);
+    } else if (meshes[shape]) draw(meshes[shape], place, turn, size, color);
+  });
+}
+function under(e) {                    // which body is at the pointer: each is drawn in a colour that is its number
+  const box = canvas.getBoundingClientRect(), pixel = new Uint8Array(4);
+  gl.clearColor(0, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(uniform.eye, false, eye());
+  flat = true;
+  drawBodies(run.pictures[Math.floor(now)], i => [((i + 1) & 255) / 255, ((i + 1) >> 8) / 255, 0]);
+  flat = false;
+  gl.readPixels((e.clientX - box.left) * devicePixelRatio, canvas.height - (e.clientY - box.top) * devicePixelRatio, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  const number = pixel[0] + 256 * pixel[1];
+  return number ? number - 1 : null;
+}
+const FORCE_M_PER_N = 0.006, RED = [0.85, 0.1, 0.1];
+function drawForce({ at, force }) {    // a thin rod from where it presses, the way it presses
+  const n = Math.hypot(...force);
+  if (n < 0.05) return;
+  const [x, y, z] = force.map(v => v / n), half = n * FORCE_M_PER_N / 2, w = 1 + z;
+  const turn = w < 1e-6 ? [0, 1, 0, 0] : [w, -y, x, 0].map(v => v / Math.hypot(w, x, y));
+  draw(meshes.cylinder, at, turn, [0.0009, 0.0009, half], RED, [0, 0, half]);
+  draw(meshes.ball, at, turn, [0.0022, 0.0022, 0.0022], RED);
+}
+
+let last = performance.now();
+function frame(ms) {
+  const passed = Math.min(0.1, (ms - last) / 1000) * +$("speed").value;
+  last = ms;
+  const [w, h] = [canvas.clientWidth, canvas.clientHeight].map(v => Math.round(v * devicePixelRatio));
+  if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.96, 0.957, 0.941, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (run && w && h) {
+    const end = run.pictures.length - 1;
+    if (playing) {
+      now = Math.min(end, now + passed * end / run.pictures[end].t);
+      if (now >= end) play(false);
+    }
+    const picture = run.pictures[Math.floor(now)];
+    const thing = run.bodies.findIndex(b => b.name === about.task?.take);
+    if ($("follow").checked && thing >= 0) camera.at = picture.bodies[thing].slice(0, 3);
+    gl.uniformMatrix4fv(uniform.eye, false, eye());
+    if (run.bodies.some(b => b.shape === "plane")) {
+      const grid = [];
+      for (let k = -10; k <= 10; k++) grid.push([k / 10, -1, 0], [k / 10, 1, 0], [-1, k / 10, 0], [1, k / 10, 0]);
+      drawLines(grid, [0.8, 0.79, 0.75]);
+    }
+    drawBodies(picture, i => i === picked ? [1, 1, 1] : rgb(run.bodies[i].color));
+    if ($("forces").checked) {
+      gl.disable(gl.DEPTH_TEST);
+      picture.touches.forEach(drawForce);
+      gl.enable(gl.DEPTH_TEST);
+    }
+    showFacts(picture);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Without a choice, the newest run of all. New runs come in by themselves.
+load().then(() => {
+  const all = scenes.flatMap(s => s.runs.map(r => [r.about.when, s.scene + "/" + r.folder])).sort();
+  if (!chosen().scene && all.length) location.hash = all.at(-1)[1];
+  else show();
+});
+setInterval(async () => { if (!document.hidden && await load()) show(); }, 5000);
+</script>
+</html>

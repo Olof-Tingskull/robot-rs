@@ -1,0 +1,15 @@
+# cereal box: box, 190 x 60 x 280 mm, 400 g.
+
+[material.cereal_box]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "cereal_box"
+shape = "box"
+half = [0.095, 0.03, 0.14]
+pos = [0.0, 0.0, 0.14]
+mass = 0.4
+material = "cereal_box"
+color = "#34d399"

@@ -1,0 +1,8 @@
+[package]
+name = "math"
+version = "0.1.0"
+edition = "2024"
+description = "Vectors and turns, shared by the simulation and the robot"
+
+[dependencies]
+

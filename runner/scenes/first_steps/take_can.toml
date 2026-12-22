@@ -1,0 +1,21 @@
+# The hand and a can on the floor.
+
+seconds = 8.0
+gravity = [0.0, 0.0, -9.81]
+
+[task]                          # what a robot in this scene is to do
+take = "can"
+from = "side"                   # where the hand comes from
+move = [0.0, 0.12, 0.0]         # and how far to move it before putting it down (m)
+
+[[add]]
+part = "runner/parts/floor.toml"
+
+[[add]]
+part = "runner/parts/things/can.toml"
+at = [0.20, 0.10, 0.0]
+
+[[add]]
+part = "robot/config/hand3.toml"
+at = [0.03, 0.17, 0.08]
+axis_angle_deg = [1.0, 0.0, 0.0, -90.0]     # palm upright, towards the can
