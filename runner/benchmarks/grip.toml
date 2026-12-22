@@ -1,4 +1,4 @@
-# How well a thing was taken, moved and put down. The same limits as the older test's (robot/config/grip.toml, [levels]).
+# How well a thing was taken, moved and put down.
 
 min_lift_mm = 50.0              # lifted less than this: not a grip that carries
 max_push_mm = 6.0               # pushed along the table before it was lifted

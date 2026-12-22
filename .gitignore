@@ -1,11 +1,8 @@
 # Runs: big, made again by running
 /data/
-/workbench/runs/
 
 # Built
 target/
-/workbench/viewer/demos.json
-/workbench/viewer/index.html
 
 # The code as it was before it was divided
 /before-split-2026-12-22.tar.gz

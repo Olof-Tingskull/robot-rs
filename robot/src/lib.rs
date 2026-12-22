@@ -6,15 +6,13 @@
 pub mod edge;
 pub mod grip;
 pub mod hand;
-pub mod memory;
 pub mod thing;
 
 pub use edge::{EDGE_TABLE_X, EdgeController, EdgePhase, EdgePlan, plan_edge};
 pub use grip::{
-    ApproachKind, ClosingMode, GraspPlan, GripConfig, Instinct, LevelsCfg, Phase, plan_above, plan_for, plan_side,
+    ApproachKind, ClosingMode, GraspPlan, GripConfig, Instinct, Phase, plan_above, plan_for, plan_side,
 };
 pub use hand::{Feel, HandCommand};
-pub use memory::{DEFAULT_RECIPES_JSON, GripRecipe, RecipeDb};
 pub use thing::{ThingShape, ThingSpec};
 
 pub const DEFAULT_HAND_TOML: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/config/hand3.toml");

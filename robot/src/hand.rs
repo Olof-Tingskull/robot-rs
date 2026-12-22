@@ -1,7 +1,7 @@
 //! What the robot tells its hand ([`HandCommand`]) and what the hand feels ([`Feel`]): plain numbers, nothing else.
 //!
 //! This is the whole border between the robot and whatever carries its orders out. Today that is the simulation
-//! (`workbench/src/bridge.rs`); on a real robot it is the motors and the sensors, and nothing in this crate changes.
+//! (`runner/src/bridge.rs`); on a real robot it is the motors and the sensors, and nothing in this crate changes.
 
 use math::{Real, Vec3};
 

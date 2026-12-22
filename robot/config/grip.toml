@@ -69,17 +69,3 @@ touch_band_n = 0.35
 thumb_lower_deg_s = 38.0
 thumb_gain_deg_per_ns = 12.0
 thumb_press_max_deg = 18.0
-
-[levels]
-min_lift_mm = 50.0
-max_tilt_deg = 3.0          # strict final resting tilt for `clean`
-max_carry_tilt_deg = 5.0    # strict peak tilt while lifted/carried for `clean`
-max_carry_slip_mm = 4.0     # max in-hand slip during carry for `clean` (calibrated on tea box)
-max_shove_clean_mm = 6.0    # max pre-lift shove for `clean` (calibrated on toilet roll)
-max_shove_moves_mm = 25.0
-max_place_clean_mm = 8.0    # strict resting place accuracy for `clean`
-max_place_moves_mm = 55.0
-min_thumb_dot = 0.45        # strict pad alignment for `clean`
-min_finger_dot = 0.45
-max_self_pen_mm = 0.1       # zero hand self-penetration for `clean`
-max_joint_gap_mm = 1.5      # strict joint anchor integrity for `clean`

@@ -64,7 +64,6 @@ version = "0.1.0"
 dependencies = [
  "math",
  "serde",
- "serde_json",
  "toml",
 ]
 
@@ -72,12 +71,12 @@ dependencies = [
 name = "runner"
 version = "0.1.0"
 dependencies = [
+ "math",
  "robot",
  "serde",
  "serde_json",
  "sim-rs",
  "toml",
- "workbench",
 ]
 
 [[package]]
@@ -206,18 +205,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945"
 dependencies = [
  "memchr",
-]
-
-[[package]]
-name = "workbench"
-version = "0.1.0"
-dependencies = [
- "math",
- "robot",
- "serde",
- "serde_json",
- "sim-rs",
- "toml",
 ]
 
 [[package]]

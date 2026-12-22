@@ -5,7 +5,7 @@
 
 use math::{Quat, Real, Vec3};
 use robot::{Feel, HandCommand};
-use sim_rs::{BodyId, JointId, ModelInstance, ModelSpec, Shape, World};
+use sim_rs::{BodyId, JointId, ModelInstance, ModelSpec, World};
 
 /// Collision group bitmask constants (matches `robot/config/hand3.toml`).
 pub const GROUP_WORLD: u32 = 1;
@@ -88,19 +88,6 @@ impl Hand {
         })
     }
 
-    /// Reads the palm face X-offset directly from the spawned palm shape (zero hardcoded values).
-    pub fn palm_face_x(&self, world: &World) -> Real {
-        match world.shape(self.palm) {
-            Shape::Box { half } => half.x,
-            _ => 0.0,
-        }
-    }
-
-    /// All colliding body IDs belonging to this hand.
-    pub fn bodies(&self) -> &[BodyId] {
-        &self.model.colliding_body_ids
-    }
-
     /// All physical joint IDs belonging to this hand.
     pub fn joints(&self) -> &[JointId] {
         &self.model.joint_ids
@@ -132,11 +119,6 @@ impl Hand {
     ) {
         let palm_pos = target_pos + target_quat.rotate(self.palm_body_local_offset);
         self.model.move_body_pose(world, "palm", palm_pos, target_quat, dt);
-    }
-
-    /// Total normal contact force magnitude exerted by this hand on `target` (N).
-    pub fn contact_force_on(&self, world: &World, target: BodyId, dt: Real) -> Real {
-        self.model.contact_force_on(world, target, dt)
     }
 
     /// Latest pulling tension on `[fingers_base, fingers_tips, thumb_flex]` (N).

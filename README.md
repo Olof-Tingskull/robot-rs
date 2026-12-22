@@ -3,9 +3,8 @@
 - `simulation/`: the physics. Knows nothing about the robot. Its interface is `simulation/src/api.rs`.
 - `robot/`: the robot's own code: plans a grip and closes by feel. Cannot reach the simulation. Its interface is `robot/src/hand.rs`.
 - `runner/`: puts a world together, runs it, saves the run, and shows it. Start in `runner/src/lib.rs`.
+  The robot meets the simulated hand in one place: `runner/src/bridge.rs`.
 - `data/`: the runs. Not in git: they can be made again.
-- `workbench/`: the older tools (the test of all 50 things, its grading and its viewer), and the bridge between the hand
-  and the world, which the runner uses.
 - `math/`: vectors and turns, used by all.
 
 ## A run
@@ -26,11 +25,4 @@ cargo run --release --bin page                                # then open http:/
 cargo run --release --bin read -- judge                       # tag every saved run anew, after a limit was changed
 cargo run --release --bin read -- tell data/<scene>/<run>     # one run told in words and numbers
 cargo test --release
-```
-
-The older tools:
-
-```bash
-cargo run --release --bin bench_grip -- --use-recipes
-cargo run --release --bin viewer -- --serve-only              # http://127.0.0.1:8781
 ```

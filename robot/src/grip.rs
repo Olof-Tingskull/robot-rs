@@ -24,7 +24,6 @@ pub struct GripConfig {
     pub plan: PlanCfg,
     pub timing: TimingCfg,
     pub instinct: InstinctCfg,
-    pub levels: LevelsCfg,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -103,31 +102,6 @@ pub struct InstinctCfg {
     pub thumb_press_max_deg: Real,
 }
 
-#[derive(Clone, Debug, Deserialize)]
-pub struct LevelsCfg {
-    pub min_lift_mm: Real,
-    pub max_tilt_deg: Real,
-    #[serde(default = "default_carry_tilt")]
-    pub max_carry_tilt_deg: Real,
-    #[serde(default = "default_carry_slip")]
-    pub max_carry_slip_mm: Real,
-    pub max_shove_clean_mm: Real,
-    pub max_shove_moves_mm: Real,
-    pub max_place_clean_mm: Real,
-    pub max_place_moves_mm: Real,
-    pub min_thumb_dot: Real,
-    pub min_finger_dot: Real,
-    pub max_self_pen_mm: Real,
-    pub max_joint_gap_mm: Real,
-}
-
-fn default_carry_tilt() -> Real {
-    5.0
-}
-fn default_carry_slip() -> Real {
-    3.0
-}
-
 impl GripConfig {
     pub fn load_from_toml(path: impl AsRef<Path>) -> Result<Self, String> {
         let p = path.as_ref();
@@ -137,7 +111,7 @@ impl GripConfig {
     }
 }
 
-/// Approach direction chosen by the task setup (`things.toml` `from`).
+/// Approach direction chosen by the task setup (`from` in the scene).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ApproachKind {
     Side,

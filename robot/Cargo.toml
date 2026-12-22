@@ -7,5 +7,4 @@ description = "Plans a grip and closes by feel; must never depend on the simulat
 [dependencies]
 math = { path = "../math" }
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
 toml = "0.8"

@@ -2,9 +2,11 @@
 //!
 //! - `setup`: the files a run is set up from (scenes, parts, systems)
 //! - `systems`: what gets its turn every step (the physics, the robot)
+//! - `bridge`: carries the robot's orders to the simulated hand, and what that hand feels back to the robot
 //! - `record`: writes down what happened, and saves it as a run in the data folder
 //! - `reading`: everything that reads a saved run: the benchmarks, and a run told in words
 
+pub mod bridge;
 pub mod reading;
 pub mod record;
 pub mod setup;

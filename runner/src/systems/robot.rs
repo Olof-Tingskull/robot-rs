@@ -8,8 +8,8 @@
 use robot::{DEFAULT_GRIP_TOML, Feel, GraspPlan, GripConfig, HandCommand, Instinct, ThingShape, ThingSpec, plan_for};
 use serde_json::{Value, json};
 use sim_rs::{BodyId, Quat, Shape, Vec3, World};
-use workbench::{Hand, read_feel};
 
+use crate::bridge::{Hand, read_feel};
 use crate::record::{number, vector};
 use crate::{Runner, Scene, System, Systems};
 
@@ -139,7 +139,6 @@ fn measure(world: &World, thing: BodyId, from: &str) -> Result<ThingSpec, String
         },
         friction: body.material.friction,
         rolling: 0.0,
-        later_edge: false,
     })
 }
 
