@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg?2">
+<style>
+  :root { color-scheme: dark; --ink: #e9e7e1; --soft: #9c9a92; --paper: #161615; --line: #302f2c; --hover: #21211f; --on: #2e2d2a; --side: 16px; --step: 16px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: grid; grid-template-columns: var(--tree) var(--runs) minmax(0, 1fr); font: 14px/20px system-ui, sans-serif; font-variant-numeric: tabular-nums; background: var(--paper); color: var(--ink); }
+  nav, #runs { overflow: auto; border-right: 1px solid var(--line); }
+  h1 { font-size: 14px; font-weight: 600; line-height: 20px; margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  button, select { font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 0; padding: 4px 8px; background: none; }
+  select { background: var(--paper); }
+  button:hover, summary:hover { background: var(--hover); }
+  .icon { flex: none; width: 16px; height: 16px; margin: 2px 0; vertical-align: top; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  .mark { width: 20px; height: 20px; margin-right: 8px; vertical-align: top; }
+  small { font-size: 12px; line-height: 16px; color: var(--soft); }
+  summary { padding: 4px 16px; cursor: pointer; }
+  summary small { float: right; line-height: 20px; }
+  summary small i { font-style: normal; }
+  details[open] > summary small { display: none; }
+  #tree { padding: 8px 0; }
+  #tree summary { padding-left: calc(var(--side) + var(--deep) * var(--step)); }
+  #tree details > .scene { padding-left: calc(var(--side) + var(--deep) * var(--step) + var(--step) + 12px); }      /* 12px: the arrow a folder has */
+  .scene { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 4px 16px; text-align: left; }
+  .run { display: grid; grid-template-columns: 1fr auto; width: 100%; padding: 8px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+  .run > * { grid-column: 1 / 3; }
+  .run b { grid-column: 1; font-weight: 600; }
+  .run .tag { grid-column: 2; }
+  .on, .on:hover { background: var(--on); }
+  .scene.on, .run.on { box-shadow: inset 2px 0 var(--ink); }
+  .dot { flex: none; display: inline-block; width: 8px; height: 8px; }
+  .tag .dot { margin-right: 6px; }
+  .clean { background: #3da564; } .tilted { background: #a3b52e; } .slipped { background: #dba02c; }
+  .misplaced { background: #e5762f; } .dropped, .no-grip { background: #e5484d; } .gripped { background: #a878d0; }
+  main { min-width: 0; overflow: auto; }
+  #stage { position: relative; border-bottom: 1px solid var(--line); }
+  #view { position: relative; height: var(--view); min-height: 260px; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #words { pointer-events: none; }
+  #why:empty { display: none; }
+  #why { position: absolute; top: 8px; left: 8px; padding: 4px 8px; background: #161615cc; pointer-events: none; color: var(--soft); }
+  #why b { display: block; font-weight: 600; color: var(--ink); }
+  #facts { position: absolute; bottom: 12px; left: 16px; max-width: 300px; background: #161615cc; pointer-events: none; }
+  #facts table { border-spacing: 0; }
+  #facts td { padding: 0 16px 0 0; vertical-align: top; }
+  #look { position: absolute; top: 8px; right: 0; max-height: calc(100% - 8px); overflow: auto; background: #161615e6; }
+  #look > summary { display: block; width: fit-content; margin-left: auto; }
+  #look > summary::-webkit-details-marker { display: none; }
+  #look > div { width: 216px; padding: 4px 16px 12px 8px; }
+  #look label { display: flex; gap: 8px; align-items: center; padding: 2px 8px; }
+  #look select { width: 100%; margin: 8px 0; }
+  #sides { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  #sides button { padding: 4px 0; }
+  [aria-pressed=true], [aria-pressed=true]:hover { background: var(--on); }
+  #buttons, #scrubber, #said { margin: 0 16px; }
+  #buttons { display: flex; align-items: center; padding: 8px 0; }
+  #play { padding-left: 0; }
+  #speed { width: 68px; }
+  #time { margin-left: auto; color: var(--soft); white-space: nowrap; }
+  input[type=range] { display: block; appearance: none; width: 100%; height: 16px; margin: 0; background: linear-gradient(var(--soft), var(--soft)) center / 100% 1px no-repeat; cursor: ew-resize; }
+  input[type=range]::-webkit-slider-thumb { appearance: none; width: 4px; height: 16px; background: var(--ink); }
+  input[type=range]::-moz-range-thumb { width: 4px; height: 16px; border: 0; border-radius: 0; background: var(--ink); }
+  input[type=checkbox] { appearance: none; width: 12px; height: 12px; margin: 0; border: 1px solid var(--soft); }
+  input[type=checkbox]:checked { background: var(--ink); border-color: var(--ink); }
+  #steps { display: flex; gap: 1px; height: 28px; margin-top: 4px; }
+  #steps button { min-width: 0; padding: 0; overflow: hidden; white-space: nowrap; font-size: inherit; background: var(--hover); color: var(--soft); }
+  #steps button:hover { color: var(--ink); }
+  #steps button.on { background: var(--ink); color: var(--paper); }
+  #steps .tight span { visibility: hidden; }
+  #said { min-height: 36px; padding: 8px 0; color: var(--soft); }
+  #said b { font-weight: 600; color: var(--ink); }
+  #tabs { display: flex; padding: 0 8px; border: solid var(--line); border-width: 1px 0; }
+  #tabs button { padding: 8px; }
+  #curves, #calls { position: relative; margin: 12px 16px; }
+  #needle { position: absolute; bottom: 0; width: 1px; height: 96px; background: var(--ink); pointer-events: none; }
+  .key { display: flex; flex-wrap: wrap; gap: 0 16px; margin-bottom: 4px; color: var(--soft); }
+  .key i { display: inline-block; width: 12px; height: 2px; margin-right: 6px; vertical-align: middle; }
+  .curve { display: block; width: 100%; height: 96px; border-bottom: 1px solid var(--line); cursor: ew-resize; touch-action: pan-y; }
+  .curve path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  #called { max-height: 320px; overflow: auto; position: relative; margin-bottom: 12px; }
+  #called details details, #called details > button { margin-left: 16px; }
+  #called > .call { margin-left: 15px; }
+  #called summary { padding: 0; }
+  .call { max-width: calc(100% - 20px); padding: 1px 6px; text-align: left; overflow-wrap: anywhere; }
+  .call b { font-weight: 600; }
+  .call time { display: inline-block; width: 44px; color: var(--soft); }
+  #called > .call, #called details > .call { display: block; }
+  #again { padding-left: 0; color: var(--soft); }
+  .where { padding: 1px 6px; font-size: 12px; color: var(--soft); }
+  .where:hover { color: var(--ink); }
+  #tabs .where { margin-left: auto; font-size: inherit; }
+  .reading #stage, .reading #controls, body:not(.reading) #code, #code:empty { display: none; }
+  #code { padding: 12px 16px 50vh; }
+  #code h2 { margin: 0; font-size: 14px; font-weight: 600; }
+  #code > p { max-width: 640px; margin: 0 0 12px; color: var(--soft); }
+  #code pre { margin: 0; overflow-x: auto; font: 13px/20px ui-monospace, monospace; tab-size: 2; }
+  #code i { font-style: normal; color: var(--soft); }
+  #code pre button { padding: 0; font: inherit; text-decoration: underline; text-decoration-color: var(--soft); text-underline-offset: 3px; }
+  #code .here { background: var(--ink); color: var(--paper); }
+  .file { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .file .scene { justify-content: flex-start; font-weight: 600; }
+  .file .scene + small { display: block; padding: 0 16px 4px; }
+  .file .function { font-weight: 400; padding-left: 28px; }
+  #runs > p { margin: 0; padding: 10px var(--side) 4px; color: var(--soft); }
+  #runs > .start { display: flex; gap: 8px; width: 100%; padding: 8px var(--side); text-align: left; font-weight: 600; border-bottom: 1px solid var(--line); }
+  .live { grid-template-columns: var(--tree) minmax(0, 1fr) var(--chat); }
+  nav { grid-area: 1 / 1; } #runs { grid-area: 1 / 2; } main { grid-area: 1 / 3; } .live main { grid-area: 1 / 2; } #talk { grid-area: 1 / 3; }
+  .edge { z-index: 2; width: 9px; margin: 0 -5px; justify-self: end; cursor: col-resize; touch-action: none; }
+  .edge[data-size=tree] { grid-area: 1 / 1; } .edge[data-size=runs] { grid-area: 1 / 2; } .edge[data-size=chat] { grid-area: 1 / 3; justify-self: start; }
+  .live .edge[data-size=runs], body:not(.live) .edge[data-size=chat] { display: none; }
+  .edge[data-size=view] { position: absolute; left: 0; right: 0; bottom: -5px; justify-self: stretch; width: auto; height: 9px; margin: 0; cursor: row-resize; }
+  .edge:hover, .edge.held { background: linear-gradient(var(--soft), var(--soft)) center / 1px 100% no-repeat; }
+  .edge[data-size=view]:hover, .edge[data-size=view].held { background-size: 100% 1px; }
+  .live #runs, body:not(.live) #talk { display: none; }
+  #talk { display: flex; flex-direction: column; overflow: hidden; border-left: 1px solid var(--line); }
+  #tree > .scene { font-weight: 600; justify-content: flex-start; align-items: flex-start; }
+  #tree > .scene:last-of-type { margin-bottom: 8px; }
+  #make { padding: 12px 16px; display: grid; gap: 12px; }
+  #make label { display: grid; grid-template-columns: 64px 1fr; align-items: center; }
+  #make input, #make select { width: 100%; padding: 4px 8px; font: inherit; color: inherit; background: var(--hover); border: 0; }
+  #make select { background: var(--hover); }
+  #make .thing { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; }
+  #make .thing b { grid-column: 1 / 3; font-weight: 600; }
+  #make .thing button { padding: 0; text-align: right; color: var(--soft); }
+  #make .thing small { display: block; }
+  #make .save { font-weight: 600; background: var(--on); padding: 8px; }
+  #wrong { color: #ff8a8a; min-height: 20px; }
+  #chat { flex: 1; overflow: auto; padding: 8px 16px; }
+  #chat > * { margin: 0 0 12px; overflow-wrap: anywhere; }
+  #chat p { white-space: pre-wrap; }
+  #earlier { margin: 0 -16px !important; border-top: 1px solid var(--line); }
+  #earlier .about { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #chat .you { padding: 8px 12px; background: var(--on); }
+  #chat .wrong, .failed > summary { color: #ff8a8a; }
+  #chat details:not(.you), #chat .finish { border-left: 1px solid var(--soft); }
+  #chat summary { padding: 2px 12px; color: var(--soft); }
+  #chat pre { margin: 4px 0 0; padding: 4px 12px; max-height: 320px; overflow: auto; font: 12px/17px ui-monospace, monospace; white-space: pre-wrap; }
+  #chat pre + pre { color: var(--soft); border-top: 1px solid var(--line); }
+  #chat img { display: block; width: 100%; cursor: zoom-in; }
+  #large { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #161615f0; cursor: zoom-out; }
+  #large img { max-width: 100vw; max-height: 100dvh; }
+  #chat .finish { padding: 0 12px; }
+  #chat .finish ol { margin: 0; padding-left: 20px; }
+  #chat .reset { color: var(--soft); border-top: 1px solid var(--line); padding-top: 4px; }
+  #chat .there { float: right; padding: 0 0 0 8px; font-size: 12px; line-height: 20px; color: var(--soft); background: none; }
+  #chat .there:hover { color: var(--ink); }
+  #test { display: flex; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--line); }
+  #test select { min-width: 0; background: var(--hover); }
+  #settle { flex: 1; }
+  #give { font-weight: 600; background: var(--on); }
+  #say { border-top: 1px solid var(--line); padding: 8px 16px; }
+  #say textarea { display: block; width: 100%; height: 64px; resize: none; font: inherit; font-size: 16px; color: inherit; background: none; border: 0; outline: 0; }
+  #say div { display: flex; justify-content: space-between; align-items: center; color: var(--soft); }
+  #say button { font-weight: 600; color: var(--ink); }
+  #say div > :last-child { white-space: nowrap; }
+  #pick { display: flex; min-width: 0; margin-left: -8px; }
+  #pick select { min-width: 0; padding: 4px; color: var(--soft); }
+  #pick select:disabled { opacity: 1; appearance: none; cursor: default; }
+  [hidden] { display: none !important; }
+  header { display: none; }
+  .wait { margin: 0; padding: 8px 16px; color: var(--soft); }
+  #wait { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  @media (max-width: 900px) {
+    /* A phone shows one thing at a time: the scenes, or one of them under its name, or the chat. */
+    body { display: flex; flex-direction: column; height: auto; }
+    body:not(.making) #runs { order: 1; }      /* the film first, except where a scene is made */
+    header { display: flex; align-items: center; position: sticky; top: 0; z-index: 3; background: var(--paper); border-bottom: 1px solid var(--line); }
+    #title { flex: 1; padding-right: 16px; text-align: right; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    nav, #runs { overflow: visible; border: 0; }
+    nav, .home header, .home #runs, .home main, .edge, #runs > h1, #talk > h1, #again { display: none; }
+    .home nav { display: block; }
+    main { overflow: visible; }
+    #runs { border-top: 1px solid var(--line); padding-bottom: 32px; }
+    #home, .scene, summary, #tabs button, #test select, #give, #say button, #make button { min-height: 44px; }
+    .scene, .run, #home { padding-top: 12px; padding-bottom: 12px; }
+    #tree summary, #older summary { padding-top: 12px; padding-bottom: 12px; }
+    #buttons button { width: 44px; height: 44px; padding: 0; }
+    #buttons .icon { width: 20px; height: 20px; }
+    .where { padding: 6px; }
+    #code { padding-bottom: 24px; }
+    #look > summary { padding: 14px 16px; }
+    #look label { min-height: 40px; }
+    #sides button { min-height: 40px; }
+    #chat summary, #called summary { min-height: 0; }
+    select, #make input { font-size: 16px; }      /* smaller, and an iPhone zooms in */
+    #speed { width: 76px; }
+    input[type=range] { height: 32px; }
+    input[type=range]::-webkit-slider-thumb { width: 6px; height: 28px; }
+    #steps { height: 36px; }
+    .live, .live.picking { display: grid; height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+    .live header { grid-area: 1 / 1; }
+    .live main { grid-area: 2 / 1; }
+    .live #talk { grid-area: 3 / 1; border: 0; }
+    .live #view { height: 28dvh; }
+    .live #scrubber > #steps, .live #said, .live #tabs, .live #curves, .live #calls { display: none; }
+    .picking nav { display: block; grid-area: 2 / 1; max-height: 45dvh; overflow: auto; border-bottom: 1px solid var(--line); }
+    .picking nav h1 { display: none; }
+    .picking main { display: none; }
+    #say textarea { height: 48px; }
+    #view { height: 46dvh; min-height: 0; }
+    #why { position: static; background: none; padding: 0 16px 8px; }
+    #why > * { display: inline !important; }
+    #why > * + *::before { content: " · "; }
+    #steps { font-size: 11px; }
+    #said { min-height: 56px; }
+    #facts { max-width: 70%; }
+    #look > div { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; width: auto; padding: 12px 8px; background: var(--paper); border-top: 1px solid var(--soft); }
+    #switches { display: grid; grid-template-columns: 1fr 1fr; }
+  }
+</style>
+
+<svg hidden>
+  <symbol id="i-chat" viewBox="0 0 16 16"><path d="M2 3h12v8H8l-3 2.5V11H2z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M4.5 3v10l8-5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M5.5 3v10M10.5 3v10"/></symbol>
+  <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="i-on" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+  <symbol id="i-view" viewBox="0 0 16 16"><path d="M2 5h6M11 5h3M8 3.5h3v3H8zM2 11h3M8 11h6M5 9.5h3v3H5z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 13V3h4.5L8 5h6v8z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 16 16"><path d="M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4"/></symbol>
+  <symbol id="i-anew" viewBox="0 0 16 16"><path d="M3.2 5.5a5.5 5.5 0 1 1-.6 3.5M3 2v3.7h3.7"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 16 16"><path d="M4 4h8v8H4z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16"><path d="M8 13.5V3M3.5 7.5 8 3l4.5 4.5"/></symbol>
+  <symbol id="i-off" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+</svg>
+<header><button id="home"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> Scenes</button><b id="title"></b></header>
+<nav><h1><img class="mark" src="/icon.svg?2" alt="">Scenes</h1><div id="tree"><p class="wait">Loading …</p></div></nav>
+<section id="runs"></section>
+<main>
+  <div id="stage"><div id="view">
+    <canvas></canvas><canvas id="words"></canvas><div id="facts"></div><p id="wait" class="wait" hidden></p>
+    <details id="look">
+      <summary title="View" aria-label="View"><svg class="icon" aria-hidden="true"><use href="#i-view"/></svg></summary>
+      <div>
+        <div id="sides">
+          <button data-look="-1 0.45">Corner</button>
+          <button data-look="0 0.05">Front</button>
+          <button data-look="3.1416 0.05">Back</button>
+          <button data-look="-1.5708 0.05">Side</button>
+          <button data-look="-1.5708 1.56">Top</button>
+          <button data-look="-1.5708 -1.56">Below</button>
+        </div>
+        <select id="picked" aria-label="Look at"></select>
+        <div id="switches"></div>
+      </div>
+    </details>
+  </div><div id="why"></div><div class="edge" data-size="view"></div></div>
+  <div id="controls">
+    <div id="buttons">
+      <button id="play" title="Play" aria-label="Play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
+      <button id="back" title="One picture back" aria-label="One picture back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <button id="on" title="One picture on" aria-label="One picture on"><svg class="icon" aria-hidden="true"><use href="#i-on"/></svg></button>
+      <select id="speed" aria-label="Speed"><option value="0.1">0.1x</option><option value="0.25">0.25x</option><option value="1">1x</option><option value="2">2x</option></select>
+      <span id="time"></span>
+    </div>
+    <div id="scrubber">
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Time">
+      <div id="steps"></div>
+    </div>
+    <p id="said"></p>
+    <div id="tabs"><button data-tab="height">Height</button><button data-tab="press">Press</button><button data-tab="calls">Calls</button><button id="toCode" class="where">All functions</button></div>
+    <div id="curves"><div id="height"></div><div id="press"></div><div id="needle"></div></div>
+    <div id="calls">
+      <div id="called"></div>
+      <button id="again"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copy the command that runs it again</button>
+    </div>
+  </div>
+  <div id="code"></div>
+</main>
+<aside id="talk">
+  <h1></h1>
+  <div id="chat"></div>
+  <div id="test"><select id="which" aria-label="Test"></select><select id="settle" aria-label="Settle for"></select><button id="give">Give it this test</button></div>
+  <form id="say">
+    <textarea placeholder="Say what it is to do" aria-label="Say what it is to do"></textarea>
+    <div><span id="doing"></span><span id="pick"><select id="who" aria-label="Who steers"></select><select id="model" aria-label="Model"></select><select id="effort" aria-label="How hard it thinks"></select></span><span><button type="button" id="other" title="Other scene" aria-label="Other scene"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></button><button type="button" id="anew" title="Start over" aria-label="Start over"><svg class="icon" aria-hidden="true"><use href="#i-anew"/></svg></button><button type="button" id="stop" title="Stop" aria-label="Stop"><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg></button><button id="send" title="Send" aria-label="Send"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></span></div>
+  </form>
+</aside>
+<div class="edge" data-size="tree"></div><div class="edge" data-size="runs"></div><div class="edge" data-size="chat"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, text, kind) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: kind ?? "" });
+const icon = name => Object.assign(document.createElement("template"), { innerHTML: `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>` }).content;
+function drawn(button, name, title) {  // an icon in place of the words, which are then its title
+  button.replaceChildren(icon(name));
+  button.title = button.ariaLabel = title;
+  return button;
+}
+const short = scene => plain(scene.split("/").at(-1));
+const plain = name => name.replaceAll("_", " ");
+const tagKind = tag => tag.replaceAll(" ", "-");
+
+function friendly(when) {              // "2026-12-23 00:08:09" as "today 00:08"
+  const then = new Date(when.replace(" ", "T")), midnight = new Date().setHours(0, 0, 0, 0);
+  const days = Math.round((midnight - new Date(then).setHours(0, 0, 0, 0)) / 864e5);
+  const day = ["today", "yesterday"][days] ?? then.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return day + " " + when.slice(11, 16);
+}
+
+// ---- How one looks at it: remembered to the next visit ----
+const SWITCHES = {
+  forces: ["Forces", true], points: ["Touch points", false], newtons: ["Newtons", false], names: ["Names", false],
+  trail: ["Trail", false], through: ["See-through hand", false], follow: ["Follow", false],
+  flat: ["No perspective", false], floor: ["Floor", true],
+};
+const look = { round: -1.0, up: 0.45, speed: "1", view: false, tab: "", ...JSON.parse(localStorage.getItem("look") ?? "{}") };
+const remember = () => localStorage.setItem("look", JSON.stringify(look));
+for (const [name, [words, first]] of Object.entries(SWITCHES)) {
+  look[name] ??= first;
+  const label = make("label"), box = Object.assign(make("input"), { type: "checkbox", checked: look[name] });
+  box.onchange = () => { look[name] = box.checked; remember(); };
+  label.append(box, words);
+  $("switches").append(label);
+}
+// The panels' edges are dragged; a double click gives the first size back.
+const SIZES = { tree: 232, runs: 248, chat: 520, view: 0.56 };      // px; the view: its share of the window's height
+look.sizes = { ...SIZES, ...look.sizes };
+const setSizes = () => {
+  for (const [name, size] of Object.entries(look.sizes)) document.body.style.setProperty("--" + name, name === "view" ? size * 100 + "dvh" : `min(${size}px, 60vw)`);
+};
+setSizes();
+for (const edge of document.querySelectorAll(".edge")) {
+  const name = edge.dataset.size;
+  edge.onpointerdown = e => { edge.setPointerCapture(e.pointerId); edge.classList.add("held"); e.preventDefault(); };
+  edge.onpointermove = e => {
+    if (!edge.classList.contains("held")) return;
+    const within = (v, least, most) => Math.max(least, Math.min(most, v));
+    look.sizes[name] = name === "view" ? within(e.clientY / innerHeight, 0.3, 0.92)
+      : Math.round(within(name === "tree" ? e.clientX : name === "runs" ? e.clientX - look.sizes.tree : innerWidth - e.clientX, name === "chat" ? 280 : 160, innerWidth * 0.6));
+    setSizes();
+  };
+  edge.onpointerup = edge.onpointercancel = () => { edge.classList.remove("held"); remember(); };
+  edge.ondblclick = () => { look.sizes[name] = SIZES[name]; setSizes(); remember(); };
+}
+$("look").open = look.view;
+$("look").ontoggle = () => { look.view = $("look").open; remember(); };
+for (const button of document.querySelectorAll("[data-tab]"))
+  button.onclick = () => { look.tab = look.tab === button.dataset.tab ? "" : button.dataset.tab; remember(); showTab(); };
+function showTab() {                   // one at a time under the film, or none
+  const has = { height: values.length > 0, press: values.length > 0, calls: calls.length > 0 };
+  for (const button of document.querySelectorAll("[data-tab]")) {
+    const name = button.dataset.tab, on = has[name] && look.tab === name;
+    button.hidden = !has[name];
+    button.ariaPressed = on;
+    $(name).hidden = !on;
+  }
+  $("needle").hidden = $("height").hidden && $("press").hidden;
+  marked = null;                       // so that the list comes to where the film is
+}
+$("speed").value = look.speed;
+$("speed").onchange = () => { look.speed = $("speed").value; remember(); };
+
+// ---- What is chosen: the address says it, "#<scene>" or "#<scene>/<run>" ----
+let scenes = [], text = "", open = null;       // open: the scene Claude has a living world of
+function chosen() {
+  const path = decodeURIComponent(location.hash.slice(1));
+  const scene = scenes.find(s => path === s.scene || path.startsWith(s.scene + "/"));
+  if (!scene) return {};
+  return { scene, run: scene.runs.find(r => path === scene.scene + "/" + r.folder) ?? scene.runs[0] };
+}
+const choose = (scene, run) => { location.hash = scene.scene + (run ? "/" + run.folder : ""); };
+
+async function load() {                // true if something is new
+  const now = await (await fetch("/tree")).text(), today = new Date().toDateString(), before = open;
+  open = (await (await fetch("/live?world=999999&said=999999")).json())?.scene ?? null;
+  if (now + today === text && open === before) return false;
+  text = now + today;
+  scenes = JSON.parse(now);
+  return true;
+}
+
+// ---- The scenes, in their folders ----
+const folds = new Map();               // what has been folded or opened by hand
+function fold(path, open, ...summary) {
+  const box = make("details"), top = make("summary");
+  box.open = folds.get(path) ?? open;
+  top.append(...summary);
+  top.onclick = () => folds.set(path, !box.open);
+  box.append(top);
+  return box;
+}
+const newest = scene => Object.values(scene.runs.find(r => r.own !== false && Object.keys(r.benchmarks).length)?.benchmarks ?? {}).map(b => b.tag);
+function showScenes() {
+  const root = make("div"), folders = { "": root }, now = chosen().scene;
+  const folder = path => {
+    if (folders[path]) return folders[path];
+    const cut = path.lastIndexOf("/"), tags = scenes.filter(s => s.scene.startsWith(path + "/")).map(newest).filter(t => t.length);
+    const count = tags.length ? `${tags.filter(t => t.every(tag => tag === "clean")).length} of ${tags.length}` : "", small = make("small", count);
+    if (count) small.append(make("i", " clean"));
+    const box = fold(path, now?.scene.startsWith(path + "/"), plain(path.slice(cut + 1)), small);
+    box.style.setProperty("--deep", path.split("/").length - 1);
+    folder(path.slice(0, Math.max(0, cut))).append(box);
+    return folders[path] = box;
+  };
+  for (const scene of scenes) {
+    const cut = scene.scene.lastIndexOf("/");
+    const button = make("button", plain(scene.scene.slice(cut + 1)), "scene" + (scene === now ? " on" : ""));
+    for (const tag of newest(scene)) button.append(dot(tag, "newest: " + tag));
+    button.onclick = () => picking() && scene.test ? openLive(scene.scene) : choose(scene);
+    folder(scene.scene.slice(0, Math.max(0, cut))).append(button);
+  }
+  const top = (words, where, name) => {
+    const button = make("button", words, "scene" + (location.hash.split("/")[0] === "#" + where ? " on" : ""));
+    button.prepend(icon(name));
+    button.onclick = () => { location.hash = where; };
+    return button;
+  };
+  $("tree").replaceChildren(top(open ? short(open) : "Chat", "live", "chat"), top("New scene", "new", "plus"), top("Functions", "library", "code"), root);
+}
+const dot = (tag, title) => Object.assign(make("span", "", "dot " + tagKind(tag)), { title });
+
+// ---- The chosen scene's runs ----
+const SHOWN = 5;                       // so many of the newest runs, the rest folded away
+const stem = path => path.split("/").at(-1).split(".")[0];
+function ran({ about, hardware, calls }) {    // what steered the hand, and what else ran, each with its version if it was saved
+  const { brain, systems, run, versions } = about;
+  const named = (name, words) => words + (versions?.[name] ? " v" + versions[name] : "");
+  const steers = brain ? named("brain " + brain, "built-in brain") : versions?.functions || versions?.["function runner"] ? named("function runner", "function runner") : systems !== "live" && !calls ? "nothing steers" : named("script", "script");
+  const hand = hardware && stem(hardware);
+  const rest = [...run.filter(name => name !== "robot" && name !== "hand"), hand && (run.includes("hand") ? hand : "robot " + hand)].filter(Boolean);
+  return { steers, rest: rest.map(name => named(name, name)).join(", ") };
+}
+function showRuns() {
+  const { scene, run } = chosen();
+  $("why").replaceChildren();
+  if (!scene) return $("runs").replaceChildren();
+  const cards = scene.runs.map(r => {
+    const card = make("button", "", "run" + (r === run ? " on" : "")), { steers, rest } = ran(r);
+    card.append(make("b", friendly(r.about.when)));
+    for (const { tag } of Object.values(r.benchmarks)) {
+      const word = make("span", "", "tag");
+      word.append(dot(tag, ""), tag);
+      card.append(word);
+    }
+    const settings = Object.entries(r.about.settings ?? {}).map(([what, is]) => `${what}: ${is}`).join(" · ");
+    if (r.about.gave_up) card.append(make("span", "gave up", "tag"));
+    if (settings) card.append(make("span", settings));
+    card.append(make("small", [steers, rest].filter(Boolean).join(", ")));
+    card.title = [r.about.when, r.about.code && "code " + r.about.code, !r.about.versions && "versions not saved"].filter(Boolean).join(", ");
+    card.onclick = () => choose(scene, r);
+    return card;
+  });
+  const older = cards.slice(SHOWN), box = fold(scene.scene + " older", scene.runs.indexOf(run) >= SHOWN, `older (${older.length})`);
+  box.append(...older);
+  const start = make("button", "Try it in the chat", "start");
+  start.prepend(icon("chat"));
+  start.onclick = () => openLive(scene.scene);
+  $("runs").replaceChildren(make("h1", plain(scene.scene.split("/").at(-1))), ...(scene.words ? [make("p", scene.words)] : []), ...(scene.test ? [start] : []), ...cards.slice(0, SHOWN), ...(older.length ? [box] : []));
+  if (run?.about.gave_up) $("why").append(make("b", "gave up"), make("div", run.about.gave_up.replace(/^Error: /, "")));
+  for (const { tag, why } of Object.values(run?.benchmarks ?? {})) $("why").append(...(why.length ? [make("b", tag)] : []), ...few(why).map(w => make("div", w)));
+}
+
+// ---- The chosen run ----
+let run = null, about = null, shown = "", now = 0, playing = false, picked = null;
+
+const phone = matchMedia("(max-width: 900px)");
+$("home").onclick = () => { location.hash = ""; };
+$("again").hidden = !navigator.clipboard;      // only this computer's own address may write there
+const wait = words => { $("wait").textContent = words; $("wait").hidden = !words; };
+let asking = null;                     // the run that is on its way: broken off if another is chosen
+
+async function show() {
+  document.body.classList.toggle("making", location.hash === "#new");
+  document.body.classList.toggle("home", !location.hash.slice(1));
+  $("title").textContent = location.hash === "#live" ? (open ? short(open) : "Chat") : location.hash === "#new" ? "New scene" : reading() ? "Functions" : chosen().scene ? short(chosen().scene.scene) : "";
+  document.body.classList.toggle("live", location.hash === "#live");
+  if (location.hash !== "#live") { live = null; document.body.classList.remove("picking"); }
+  document.body.classList.toggle("reading", reading());
+  if (location.hash === "#live") showLive();
+  showScenes();
+  if (reading()) { asking?.abort(); wait(""); wish = null; shown = ""; play(false); return showLibrary(); }
+  if (location.hash === "#live" || location.hash === "#new") { asking?.abort(); wait(""); }
+  if (location.hash === "#live") return;
+  if (location.hash === "#new") return showMake();
+  wish = null;
+  showRuns();
+  const { scene, run: r } = chosen();
+  const path = scene ? scene.scene + (r ? "/" + r.folder : "") : "";
+  if (path === shown) return;
+  shown = path;
+  scrollTo(0, 0);
+  asking?.abort();
+  const { signal } = asking = new AbortController();
+  wait(path ? "Loading …" : "");
+  let got = null, calls = "";
+  try {
+    const answer = path ? await fetch((r ? "/run/" : "/scene/") + path, { signal }) : null;
+    got = answer?.ok ? await answer.json() : null;
+    if (r?.calls) [calls] = await Promise.all([fetch("/calls/" + path, { signal }).then(it => it.text()), library || loadLibrary().catch(() => {})]);
+  } catch {
+    if (path === shown) { shown = ""; wait("It did not get here. It tries again."); setTimeout(() => shown || show(), 3000); }
+    return;
+  }
+  if (path !== shown) return;          // another was chosen meanwhile
+  wait("");
+  const newScene = about?.scene !== scene?.scene;
+  [run, about, now, picked] = [got, got && { ...(r?.about ?? { systems: "live", task: got.task, errand: got.errand }), scene: scene.scene }, 0, null];
+  run?.pictures.forEach(settle);
+  if (run && newScene) aim();          // the same scene again: keep looking from the same place, to compare
+  $("scrub").max = run ? run.pictures.length - 1 : 0;
+  $("facts").replaceChildren();
+  $("picked").replaceChildren(new Option("Everything", ""), ...(run?.bodies ?? []).map((b, i) => new Option(plain(b.name), i)));
+  measure();
+  showSteps();
+  showCurves();
+  showCalls(calls, path);
+  showTab();
+  play(run && run.pictures.length > 1);
+}
+
+// ---- Claude in a living world: what is said and done, and the film that grows while one watches ----
+let live = null;                       // what has come so far: see showLive
+const ask = async (path, what = {}) =>
+  (await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(what) })).json();
+async function post(path, what) {
+  const { wrong } = await ask(path, what);
+  if (wrong) alert(wrong);
+  return !wrong;
+}
+// The chat may be opened before a scene is: then the first scene one clicks is the one. What was sent meanwhile waits for it.
+const picking = () => !!live?.empty;
+let waits = null;                      // "say" or "test"
+async function mayLeave() {            // one conversation is open at a time. The others are kept, and can be taken up again
+  const there = await (await fetch("/live?world=999999&said=999999")).json();
+  return !there?.busy || confirm("It is still working on the " + short(there.scene) + ". Stop it there? You can take it up again later.");
+}
+async function again({ talk, scene }) {
+  if (!await mayLeave() || !await post("/live/again", { talk })) return;
+  open = scene;
+  live = null;
+  show();
+}
+async function showEarlier(mine) {     // the conversations there have been
+  const all = await fetch("/talks").then(r => r.json()).catch(() => []);
+  if (live !== mine || !mine.empty || waits) return;
+  $("earlier")?.remove();
+  const list = make("div");
+  list.id = "earlier";
+  for (const one of all.filter(one => !one.open)) {
+    const [day, time] = one.talk.split("_"), button = make("button", "", "run");
+    const by = models.find(m => m.who === one.choice.who), about = one.about.who === "test" ? `Pass the ${one.about.what} test: ${one.about.settle}` : one.about.text;
+    const tag = make("span", "", "tag");
+    if (one.tag) tag.append(make("i", "", "dot " + tagKind(one.tag)), one.tag);
+    button.append(make("b", short(one.scene)), tag, make("span", about, "about"),
+      make("small", [friendly(day + " " + time.replaceAll("-", ":")), by?.name, by?.models?.find(m => m.id === one.choice.model)?.name].filter(Boolean).join(" · ")));
+    button.onclick = () => again(one);
+    list.append(button);
+  }
+  if (list.children.length) $("chat").append(list);
+}
+async function openLive(scene, anew) {
+  if (scene === open && !anew) return location.hash = "live";
+  if (!await mayLeave() || !await post("/live/open", { scene, choice: look.choice })) return;
+  open = scene;
+  live = null;
+  offerTests(scenes.find(s => s.scene === scene)?.test);
+  if (location.hash === "#live") show(); else location.hash = "live";
+  const next = waits;
+  waits = null;
+  if (next) await (next === "test" ? give() : send());
+}
+const talk = document.querySelector("#say textarea");
+async function send() {
+  const text = talk.value.trim();
+  if (!text) return;
+  if (picking()) { waits = "say"; return tell(live); }
+  talk.value = "";
+  if (live) live.following = true;
+  if (!await post("/live/say", { text })) talk.value = text;
+}
+// A test as the task: nothing to write. Claude is told what the test found after every try, and goes on until it is good enough.
+let tests = [];
+fetch("/benchmarks").then(r => r.json()).then(all => {
+  tests = all;
+  $("which").onchange = () => $("settle").replaceChildren(...tests.find(t => t.name === $("which").value).settle.map(([tag, words]) => new Option(words, tag)));
+  offerTests(about?.errand ? "errand" : live?.scene && about ? "grip" : null);
+});
+function offerTests(only) {            // the ones that fit the scene. Before there is one: all
+  const fit = tests.filter(t => !only || t.name === only), before = $("which").value;
+  if (!fit.length) return;
+  $("which").replaceChildren(...fit.map(t => new Option(plain(t.name) + " test", t.name)));
+  if (fit.some(t => t.name === before)) $("which").value = before; else $("which").onchange();
+  if (!$("settle").options.length) $("which").onchange();
+}
+async function give() {
+  if (picking()) { waits = "test"; return tell(live); }
+  live.following = true;
+  await post("/live/test", { benchmark: $("which").value, settle: $("settle").value });
+}
+$("give").onclick = give;
+// Who steers: Claude or Gemini, which model and how hard it thinks. A conversation stays with the one it began with.
+let models = [];
+const steering = () => models.find(m => m.who === look.choice?.who);
+fetch("/models").then(r => r.json()).then(({ first, all }) => {
+  models = all;
+  look.choice ??= first;
+  $("who").replaceChildren(...all.map(m => Object.assign(new Option(m.name, m.who), { disabled: !m.models, title: m.wrong ?? "" })));
+  showChoice();
+  if (live) tell(live);
+}).catch(() => {});
+function showChoice() {
+  const { models: some = [] } = steering() ?? {}, model = some?.find(m => m.id === look.choice.model) ?? some?.[0];
+  if (!model) return;
+  look.choice.model = model.id;
+  if (!model.efforts.includes(look.choice.effort)) look.choice.effort = model.efforts.at(-1);
+  $("who").value = look.choice.who;
+  $("model").replaceChildren(...some.map(m => new Option(m.name, m.id)));
+  $("model").value = model.id;
+  $("effort").replaceChildren(...model.efforts.map(e => new Option(e === "xhigh" ? "extra high" : e, e)));
+  $("effort").value = look.choice.effort;
+}
+for (const id of ["who", "model", "effort"]) $(id).onchange = async () => {
+  const before = { ...look.choice };
+  look.choice[id] = $(id).value;
+  showChoice();
+  if (live && !live.empty && !await post("/live/model", { choice: look.choice })) { look.choice = before; showChoice(); }
+  remember();
+  if (live) tell(live);
+};
+$("say").onsubmit = e => { e.preventDefault(); send(); };
+talk.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+$("stop").onclick = () => post("/live/stop");
+$("anew").onclick = () => openLive(live.scene, true);
+$("other").onclick = async () => {
+  if (!await mayLeave() || !await post("/live/close")) return;
+  open = live = null;
+  show();
+};
+function tell(mine) {                  // the words round the chat
+  const last = mine.said.at(-1);
+  document.body.classList.toggle("picking", mine.empty);
+  document.querySelector("#talk h1").textContent = mine.scene ? (steering()?.name ?? "Claude") + " and the " + short(mine.scene) : "Chat";
+  $("doing").textContent = mine.busy ? (last?.who === "script" && !last.result ? "Runs a script" : "Thinks") : "";
+  $("doing").hidden = !mine.busy;
+  $("pick").hidden = mine.busy || !models.length;
+  $("who").disabled = mine.said.length > 0;
+  $("stop").hidden = !mine.busy;
+  $("send").hidden = $("test").hidden = mine.busy;
+  $("anew").hidden = $("other").hidden = mine.busy || mine.empty;
+  if (mine.empty) {
+    $("chat").replaceChildren(make("p", waits ? "Pick a scene, and it starts." : "Pick a scene, or make a new one."));
+    showEarlier(mine);
+  }
+}
+function showLive() {
+  if (live) return;
+  shown = "live";
+  [run, about, now, picked] = [null, null, 0, null];
+  for (const id of ["why", "facts", "chat"]) $(id).replaceChildren();
+  measure(); showSteps(); showCurves(); showCalls("", ""); showTab();
+  // world, from: what to ask for next. starts: where in the film each world begins. later: how long the worlds before it went on.
+  live = { id: null, scene: open ?? "", empty: !open, world: 0, from: 0, starts: [0], later: 0, said: [], busy: false, following: true, chat: $("chat") };
+  tell(live);
+  if (matchMedia("(min-width: 901px)").matches) talk.focus();
+  follow(live);
+}
+async function follow(mine) {          // asks for what is new, again and again, as long as one looks at it
+  while (live === mine) {
+    const waiting = mine.said.findIndex(s => ["script", "function", "finish"].includes(s.who) && s.result === undefined);      // it may have got its answer
+    const more = mine.said.length - (mine.said.at(-1)?.who === "claude" ? 1 : 0);      // it may be saying more
+    const said = waiting < 0 ? more : waiting;
+    const got = await fetch(`/live?world=${mine.world}&from=${mine.from}&said=${said}`).then(r => r.json()).catch(() => undefined);
+    if (live !== mine) return;
+    if (got ? got.id !== (mine.id ?? got.id) || mine.empty : got === null && !mine.empty) {      // opened or closed from somewhere else
+      open = got?.scene ?? null;
+      live = null;
+      return show();
+    }
+    if (got) take(mine, got, said);
+    if (!got || !got.pictures.length && !got.over) await new Promise(done => setTimeout(done, got && !document.hidden ? 250 : 1000));
+  }
+}
+function take(mine, got, from) {
+  const first = mine.id === null;
+  Object.assign(mine, { id: got.id, scene: got.scene, busy: got.busy });
+  if (got.choice && !got.busy && first) { look.choice = got.choice; showChoice(); }
+  if (got.bodies && !run) {
+    run = { bodies: got.bodies, pictures: [] };
+    about = { scene: got.scene, task: got.task, errand: got.errand, systems: "live" };
+    offerTests(got.errand ? "errand" : "grip");
+    $("picked").replaceChildren(new Option("Everything", ""), ...run.bodies.map((b, i) => new Option(plain(b.name), i)));
+  }
+  if (got.pictures.length) {
+    const empty = !run.pictures.length;
+    for (const p of got.pictures) { settle(p); run.pictures.push({ ...p, t: p.t + mine.later }); }
+    mine.from += got.pictures.length;
+    if (empty) aim();
+    $("scrub").max = run.pictures.length - 1;
+    measure(); showSteps(); showCurves(); showTab();
+    if (first && got.pictures.length > 1) now = run.pictures.length - 1;      // come back to it later: begin at the end
+    if (mine.following && !playing) play(true);
+  }
+  if (got.over) {
+    if (run.pictures.length) mine.later = run.pictures.at(-1).t + 1 / 60;
+    mine.starts[++mine.world] = run.pictures.length;
+    mine.from = 0;
+  }
+  if (got.said.length) {
+    const low = mine.chat.scrollHeight - mine.chat.scrollTop - mine.chat.clientHeight < 60;
+    got.said.forEach((what, i) => {
+      const at = from + i, old = mine.chat.children[at];
+      if (JSON.stringify(what) === JSON.stringify(mine.said[at])) return;
+      const shows = inChat(mine, what);
+      if (old) { shows.open = old.open; old.replaceWith(shows); } else mine.chat.append(shows);
+      mine.said[at] = what;
+    });
+    if (low) mine.chat.scrollTop = mine.chat.scrollHeight;
+  }
+  tell(mine);
+}
+function inChat(mine, { who, text, what, file, code, result, failed, png, steps, tag, enough, settle, film }) {
+  const there = drawn(make("button", "", "there"), "play", "Go to this moment in the film");
+  there.onclick = e => { e.preventDefault(); now = Math.min(run.pictures.length - 1, (mine.starts[film[0]] ?? 0) + film[1]); mine.following = false; play(true); };
+  if (who === "script" || who === "function") {
+    const box = make("details", "", failed ? "failed" : ""), top = make("summary", what + (file ? ` (${file})` : ""));
+    if (who === "script") top.append(there);
+    box.append(top, make("pre", code), ...(result ? [make("pre", result)] : []));
+    return box;
+  }
+  if (who === "picture") {
+    const picture = Object.assign(make("img"), { src: "data:image/png;base64," + png, alt: "What it looked at" });
+    picture.onclick = () => {
+      const large = make("div");
+      large.id = "large";
+      large.append(picture.cloneNode());
+      large.onclick = () => large.remove();
+      document.body.append(large);
+    };
+    return picture;
+  }
+  if (who === "test") {
+    const box = make("details", "", "you");
+    box.append(make("summary", `Pass the ${what} test: ${settle}`), make("p", text));
+    return box;
+  }
+  if (who === "on") return make("div", "Not there yet: told to go on", "reset");
+  if (who === "back") return make("div", "Goes on from the checkpoint", "reset");
+  if (who === "reset") return make("div", "The world starts anew", "reset");
+  if (who === "finish") {
+    const box = make("div", "", "finish"), list = make("ol"), head = make("div", "The whole list, from the start");
+    head.append(there);
+    list.append(...steps.map(([name, numbers]) => make("li", plain(name) + " " + Object.entries(numbers).map(([k, v]) => plain(k) + " " + inWords(v)).join(", "))));
+    box.append(head, list);
+    if (tag) { const word = make("span", "", "tag"); word.append(dot(tag, ""), tag + (enough && tag !== "clean" ? ", good enough" : "") + (result ? ": " + result : "")); box.append(word); }
+    return box;
+  }
+  return make("p", text, who);
+}
+
+// ---- A scene of one's own: what there is, where it stands, and what the hand is to take. Things are dragged in the picture ----
+let wish = null, asked = 0;
+const FROM = { above: "from above", side: "from the side", edge: "from the worktop's edge" };
+async function showMake() {
+  if (wish) return;                    // it is shown already: do not wipe what is being made
+  shown = "new";
+  wish = { on: "worktop", things: [], take: "", from: "above", move: null };
+  [run, about, now, picked] = [null, null, 0, null];
+  for (const id of ["why", "facts"]) $(id).replaceChildren();
+  measure(); showSteps(); showCurves(); showCalls("", ""); showTab(); play(false);
+  const all = await (await fetch("/things")).json();
+  const form = make("form"), things = make("div"), wrong = make("div"), name = make("input");
+  form.id = "make"; wrong.id = "wrong"; form.noValidate = true;
+  const select = (words, options, value, change) => {
+    const label = make("label", words), box = make("select");
+    box.append(...options.map(([v, text]) => new Option(text, v)));
+    box.value = value;
+    box.onchange = () => { change(box.value); draw(); };
+    label.append(box);
+    return label;
+  };
+  const number = (words, value, step, change) => {
+    const label = make("small", words), box = Object.assign(make("input"), { type: "number", value, step });
+    box.onchange = () => { change(+box.value); draw(); };
+    label.append(box);
+    return label;
+  };
+  const cm = v => Math.round(v * 1000) / 10;
+  const add = select("Add", [["", ""], ...all.map(t => [t, plain(t)])], "", t => {
+    if (!t || wish.things.some(o => o.name === t)) return;
+    const n = wish.things.length;      // each beside the one before
+    wish.things.push({ name: t, at: n ? [-0.05, (n % 2 ? 1 : -1) * 0.16 * Math.ceil(n / 2)] : [0, 0], turn: 0 });
+    wish.take ||= t;
+  });
+  const draw = wish.draw = async (aimed = false) => {
+    add.querySelector("select").value = "";
+    if (wish.on !== "worktop" && wish.from === "edge") wish.from = "above";
+    const froms = Object.entries(FROM).filter(([v]) => wish.on === "worktop" || v !== "edge");
+    things.replaceChildren(
+      select("On", [["worktop", "the worktop"], ["table", "the table"]], wish.on, v => { wish.on = v; }),
+      ...wish.things.map(t => {
+        const row = make("div", "", "thing"), off = drawn(make("button"), "off", "Remove");
+        off.type = "button";
+        off.onclick = () => { wish.things = wish.things.filter(o => o !== t); if (wish.take === t.name) wish.take = wish.things[0]?.name ?? ""; draw(); };
+        row.append(make("b", plain(t.name)), off, number("x, cm", cm(t.at[0]), 1, v => { t.at[0] = v / 100; }),
+          number("y, cm", cm(t.at[1]), 1, v => { t.at[1] = v / 100; }), number("turn, °", t.turn, 15, v => { t.turn = v; }));
+        return row;
+      }),
+      ...(wish.things.length ? [select("Take", wish.things.map(t => [t.name, plain(t.name)]), wish.take, v => { wish.take = v; wish.move = null; }),
+        select("How", froms, wish.from, v => { wish.from = v; wish.move = null; })] : []));
+    for (const box of things.children) box.style.marginBottom = "12px";
+    wrong.textContent = "";
+    if (!wish.things.length) { run = null; return; }
+    const mine = ++asked, scene = wish, got = await ask("/scene/look", { scene: wish });
+    if (mine !== asked || wish !== scene) return;
+    if (got.wrong) { wrong.textContent = got.wrong; return; }
+    const first = !run;
+    [run, about, now] = [got, { task: got.task, scene: "new", systems: "live" }, 0];
+    if (first) aim();
+    $("scrub").max = 0;
+    measure();
+    things.append(moved(got.task.move));
+  };
+  const moved = ([x, y]) => {
+    const row = make("div", "", "thing");
+    row.append(make("b", "Move it"), make("span"), number("x, cm", cm(x), 1, v => { wish.move = [v / 100, y]; }), number("y, cm", cm(y), 1, v => { wish.move = [x, v / 100]; }));
+    return row;
+  };
+  const label = make("label", "Name"), save = make("button", "Save", "save");
+  name.maxLength = 40;
+  label.append(name);
+  form.append(add, things, label, wrong, save);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const got = await ask("/scene/save", { scene: wish, name: name.value });
+    if (got.wrong) { wrong.textContent = got.wrong; return; }
+    await load();
+    location.hash = got.scene;
+  };
+  $("runs").replaceChildren(make("h1", "New scene"), form);
+  draw();
+}
+function ground(e) {                   // the place on the table (or the floor) that is at the pointer
+  const { back, right, up } = axes(), box = canvas.getBoundingClientRect(), wide = box.width / box.height, f = 1.9 * Math.min(1, wide);
+  const x = ((e.clientX - box.left) / box.width * 2 - 1) * wide / f, y = (1 - (e.clientY - box.top) / box.height * 2) / f;
+  const side = k => right[k] * x + up[k] * y, far = camera.away;
+  const from = [0, 1, 2].map(k => camera.at[k] + back[k] * far + (look.flat ? side(k) * far : 0));
+  const ray = [0, 1, 2].map(k => look.flat ? -back[k] : side(k) - back[k]);
+  if (ray[2] > -0.02) return null;
+  return [0, 1].map(k => from[k] - ray[k] * from[2] / ray[2]);
+}
+
+function play(yes) {
+  playing = !!yes;
+  drawn($("play"), playing ? "pause" : "play", playing ? "Pause" : "Play");
+}
+function go(to) {
+  if (!run) return;
+  if (live) live.following = false;
+  play(false);
+  now = Math.max(0, Math.min(run.pictures.length - 1, to));
+}
+const toggle = () => { if (live) live.following = !playing; if (run && now >= run.pictures.length - 1) now = 0; play(run && !playing); };
+$("play").onclick = toggle;
+$("back").onclick = () => go(Math.floor(now) - 1);
+$("on").onclick = () => go(Math.floor(now) + 1);
+$("scrub").oninput = () => go(+$("scrub").value);
+$("picked").onchange = () => { picked = $("picked").value === "" ? null : +$("picked").value; };
+addEventListener("keydown", e => {
+  if (e.target.matches("textarea, input:not([type]), input[type=number]")) return;
+  if (e.target.matches("input[type=range], select") && e.key !== " ") return;
+  const does = { " ": toggle, ArrowLeft: $("back").onclick, ArrowRight: $("on").onclick }[e.key];
+  if (!does || e.target.matches("button, summary, input[type=checkbox]") && e.key === " ") return;
+  e.preventDefault();
+  does();
+});
+addEventListener("hashchange", show);
+
+// ---- The thing that is taken, picture by picture: how high it has come, and how hard each side of the hand presses it ----
+const COLORS = { thumb: "#e76624", fingers: "#338ced", palm: "#1b9e6e" };
+const finger = body => run.bodies[body].name.match(/^(thumb|index|middle|ring|little)_/)?.[1];
+const size = force => Math.hypot(...force);
+let thing = -1, risen = [], press = {};
+const settle = picture => picture.bodies.forEach((place, i) => { picture.bodies[i] ??= run.bodies[i].at; });      // what never moves is said once
+function measure() {
+  thing = run?.bodies.findIndex(b => b.name === about.task?.take) ?? -1;
+  if (thing < 0) return;
+  risen = run.pictures.map(p => Math.round((p.bodies[thing][2] - run.pictures[0].bodies[thing][2]) * 1000) || 0);
+  const by = t => t.on === thing ? t.by : t.by === thing ? t.on : null;
+  const side = body => body === null ? "" : finger(body) === "thumb" ? "thumb" : finger(body) ? "fingers" : run.bodies[body].name;
+  press = Object.fromEntries(Object.keys(COLORS).map(s => [s, run.pictures.map(p =>
+    p.touches.filter(t => side(by(t)) === s).reduce((sum, t) => sum + size(t.force), 0))]));
+}
+
+// What the brain or the functions say is being done: a strip under the time, each piece a button to go there.
+const DOING = {
+  LineUp: "lines up", PreOpen: "opens", Approach: "goes in", Close: "closes", Lift: "lifts",
+  Carry: "moves", Lower: "sets down", Release: "lets go", Retract: "leaves", Done: "done",
+};
+const doing = picture => picture.notes.find(n => n.doing)?.doing;
+let steps = [], pointed = null;
+function showSteps() {
+  [steps, pointed] = [[], null];
+  run?.pictures.forEach((p, i) => { if (doing(p) && doing(p) !== steps.at(-1)?.what) steps.push({ what: doing(p), from: i }); });
+  $("said").hidden = !steps.length;
+  $("steps").hidden = !steps.length || !!live;                  // a long film of many tries: too many pieces to read
+  $("steps").replaceChildren(...steps.map((step, k) => {
+    step.to = steps[k + 1]?.from ?? run.pictures.length - 1;
+    const button = step.button = make("button");
+    button.append(make("span", DOING[step.what] ?? step.what));
+    button.ariaLabel = button.textContent;
+    button.style.flex = Math.max(1, step.to - step.from) + " 1 0";
+    button.onclick = () => go(step.from);
+    button.onpointerenter = e => { if (e.pointerType === "mouse") pointed = step; };
+    button.onpointerleave = () => { pointed = null; };
+    return button;
+  }));
+  fit();
+}
+function fit() {                       // a word that does not fit is not shown: the line below says it
+  for (const { button } of steps) button.classList.toggle("tight", button.firstChild.offsetWidth > button.clientWidth);
+}
+new ResizeObserver(fit).observe($("steps"));
+function showSaid(at) {                // the piece pointed at, or the one that is on now
+  const step = pointed ?? at;
+  for (const s of steps) s.button.classList.toggle("on", s === at);
+  if (!step) return $("said").replaceChildren();
+  const most = list => Math.max(...list.slice(step.from, step.to + 1)).toFixed(1) + " N";
+  const words = [(run.pictures[step.to].t - run.pictures[step.from].t).toFixed(1) + " s"];
+  if (thing >= 0) words.push("thumb up to " + most(press.thumb), "fingers up to " + most(press.fingers),
+    `${plain(run.bodies[thing].name)} from ${risen[step.from]} to ${risen[step.to]} mm`);
+  $("said").replaceChildren(about.brain ? "The brain says: " : "Now: ", make("b", DOING[step.what] ?? step.what), " \u00a0 " + words.join(" · "));
+}
+
+// ---- Curves over the same time: click or drag in them to go there ----
+let values = [];                       // what each curve is at now: where to write it, and how
+function showCurves() {
+  values = [];
+  $("height").replaceChildren();
+  $("press").replaceChildren();
+  if (thing < 0 || run.pictures.length < 2) return;
+  const curve = (where, title, unit, digits, lines) => {
+    const key = make("div", "", "key"), all = Object.values(lines).flatMap(l => l.list);
+    const low = Math.min(0, ...all), high = Math.max(1, ...all), last = run.pictures.length - 1;
+    key.append(`${title}, at most ${Math.max(...all).toFixed(digits)} ${unit}`);
+    const paths = Object.entries(lines).map(([name, { list, color }]) => {
+      const mark = make("i"), value = make("span"), one = make("span");
+      mark.style.background = color;
+      one.append(mark, name ? name + " " : "", value);
+      key.append(one);
+      values.push(i => { value.textContent = list[i].toFixed(digits) + " " + unit; });
+      return `<path stroke="${color}" d="M${list.map((v, i) => `${(i / last * 1000).toFixed(1)} ${(98 - (v - low) / (high - low) * 96).toFixed(1)}`).join("L")}"/>`;
+    });
+    const box = make("div");
+    box.innerHTML = `<svg class="curve" viewBox="0 0 1000 100" preserveAspectRatio="none">${paths.join("")}</svg>`;
+    box.onpointerdown = box.onpointermove = e => {
+      const { left, width } = box.getBoundingClientRect();
+      if (e.buttons & 1) go(Math.round((e.clientX - left) / width * last));
+    };
+    $(where).append(key, box);
+  };
+  curve("height", "Height of the " + plain(run.bodies[thing].name), "mm", 0, { "": { list: risen, color: "#c9c6bc" } });
+  curve("press", "Press on the " + plain(run.bodies[thing].name), "N", 1, Object.fromEntries(Object.entries(COLORS).map(([side, color]) => [side, { list: press[side], color }])));
+}
+
+// ---- The functions there are, in their folders, as they are written now ----
+let library = null, fileOf = new Map();
+const reading = () => /^#library(\/|$)/.test(location.hash);
+async function loadLibrary() {
+  library = await (await fetch("/library")).json();
+  fileOf = new Map(library.flatMap(file => file.functions.map(name => [name, file.place])));
+}
+const read = name => { location.hash = "library/" + (fileOf.has(name) ? fileOf.get(name) + "/" + name : name); };
+async function showLibrary() {
+  try { await loadLibrary(); } catch { return void $("runs").replaceChildren(make("p", "The computer does not answer.")); }
+  if (!reading()) return;              // another page was chosen meanwhile
+  const asked = decodeURIComponent(location.hash).slice("#library/".length);
+  const file = library.find(f => asked === f.place || asked.startsWith(f.place + "/")) ?? (phone.matches ? null : library[0]);
+  const name = file && asked.slice(file.place.length + 1);
+  const list = [make("h1", "Functions")], folders = {};
+  for (const f of library) {
+    const [folder, own] = f.place.split("/"), box = make("div", "", "file"), top = make("button", own ?? folder, "scene" + (f === file && !name ? " on" : ""));
+    if (!folders[folder]) {
+      list.push(folders[folder] = fold("library/" + folder, file?.place.startsWith(folder + "/"), folder));
+      if (file?.place.startsWith(folder + "/")) folders[folder].open = true;
+      if (f.folder) folders[folder].append(make("p", f.folder, "wait"));
+    }
+    top.onclick = () => read(f.place);
+    box.append(top, make("small", f.about));
+    for (const each of f.functions) {
+      const button = make("button", plain(each), "scene function" + (f === file && each === name ? " on" : ""));
+      button.onclick = () => read(each);
+      box.append(button);
+    }
+    folders[folder].append(box);
+  }
+  $("runs").replaceChildren(...list);
+  $("code").replaceChildren();
+  if (!file) return;
+  const pre = make("pre");
+  // The words that are not run in grey, and every function of the library a way to where it is written.
+  const parts = file.source.split(/(\/\/.*|\/\*[^]*?\*\/|"(?:[^"\\\n]|\\.)*"|\b[A-Za-z_]\w*\b)/);
+  for (const [i, part] of parts.entries()) {
+    const called = /^\(/.test(parts[i + 1]) || /^import .*$/.test(pre.textContent.split("\n").at(-1));
+    if (/^\/[/*]/.test(part)) pre.append(make("i", part));
+    else if (fileOf.has(part) && called) {
+      const own = file.functions.includes(part) && /export (async )?function $/.test(pre.textContent.slice(-24));
+      const link = make(own ? "b" : "button", part);
+      if (own) link.dataset.name = part; else link.onclick = () => read(part);
+      pre.append(link);
+    } else pre.append(part);
+  }
+  $("code").append(make("h2", file.place), make("p", file.about), pre);
+  const here = name && pre.querySelector(`[data-name="${CSS.escape(name)}"]`);
+  if (here) { here.classList.add("here"); here.scrollIntoView({ block: "center", inline: "end" }); }
+  else { document.querySelector("main").scrollTo(0, 0); scrollTo(0, 0); }
+  if (!phone.matches) $("runs").querySelector(".on")?.scrollIntoView({ block: "center" });
+}
+$("toCode").onclick = () => read("");
+
+// ---- What was called: the functions, and folded in under them what they called in turn ----
+let calls = [];
+const inWords = v => typeof v === "number" ? (v > 1e6 ? "no limit" : +v.toFixed(3)) : Array.isArray(v) ? v.map(inWords).join(", ") : DOING[v] ?? plain(String(v));
+function showCalls(text, path) {
+  $("called").replaceChildren();
+  const inside = [];                   // the call that is open at each depth
+  calls = !run ? [] : text.split("\n").filter(Boolean).map(JSON.parse).map(({ t, deep, call, with: given, order }) => {
+    const { do: does, ...rest } = order ?? { do: call, ...given };
+    const button = make("button", "", "call"), up = inside[deep - 1];
+    button.append(make("time", t.toFixed(2)), make("b", does === "doing" ? "says" : plain(does)), " " + Object.entries(rest).filter(([, v]) => v !== null).map(([k, v]) => (k === "what" ? "" : plain(k) + " ") + inWords(v)).join(", "));
+    const file = !order && fileOf.get(call);
+    if (file) {
+      const where = Object.assign(make("span", file, "where"), { title: "How it is written" });
+      where.onclick = event => { event.stopPropagation(); event.preventDefault(); read(call); };
+      button.append(where);
+    }
+    button.onclick = () => go(run.pictures.findIndex(p => p.t >= t - 1e-4));
+    if (up && !up.box) {               // the first one inside it: now it can be folded
+      up.box = make("details");
+      up.button.replaceWith(up.box);
+      up.box.append(make("summary"));
+      up.box.firstChild.append(up.button);
+    }
+    (up?.box ?? $("called")).append(button);
+    inside.length = deep;
+    return inside[deep] = { t, button, up };
+  });
+  $("again").title = "cargo run --release --bin again -- data/" + path;
+}
+$("again").onclick = () => navigator.clipboard.writeText($("again").title);
+let marked = null;
+function markCalls(t) {                // the last that was called until now, and all it was called from
+  const last = calls.findLast(c => c.t <= t + 1e-4);
+  if (last === marked) return;
+  marked = last;
+  for (const c of calls) c.button.classList.remove("on");
+  for (const c of calls.filter(c => c.t === last?.t)) for (let up = c; up; up = up.up) up.button.classList.add("on");
+  const list = $("called"), seen = [...list.querySelectorAll(".on")].filter(b => b.offsetParent).at(-1);
+  if (!seen) return;
+  const top = seen.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  if (top < 0 || top > list.clientHeight - 24) list.scrollTop += top - list.clientHeight / 2;
+}
+
+function showFacts(picture) {
+  markCalls(picture.t);
+  const i = Math.floor(now);
+  $("scrub").value = i;
+  $("time").textContent = picture.t.toFixed(2) + " / " + run.pictures.at(-1).t.toFixed(2) + " s";
+  $("needle").style.left = i / Math.max(1, run.pictures.length - 1) * 100 + "%";
+  $("picked").value = picked ?? "";
+  showSaid(steps.findLast(s => s.from <= i));
+  for (const write of values) write(i);
+  const table = make("table");
+  if (picked !== null) {
+    const rows = [[plain(run.bodies[picked].name), ""], ["Middle", (picture.bodies[picked][2] * 1000).toFixed(0) + " mm up"]];
+    for (const t of picture.touches.filter(ofPicked)) rows.push(["Touches " + plain(run.bodies[t.on === picked ? t.by : t.on].name), size(t.force).toFixed(1) + " N"]);
+    for (const [what, value] of rows) table.insertRow().append(make("td", what), make("td", value));
+  }
+  $("facts").replaceChildren(table);
+}
+const ofPicked = t => picked === null || t.on === picked || t.by === picked;
+
+const camera = { away: 0.9, at: [0, 0, 0.08] };
+// ---- Drawing: every body is one of three round or square shapes, stretched, turned and put in its place ----
+const canvas = document.querySelector("canvas");
+const gl = canvas.getContext("webgl2", { antialias: true });
+
+// What is drawn: one plain colour, something round, a box or the floor.
+const PLAIN = 0, SMOOTH = 1, BOX = 2, FLOOR = 3;
+const SHADOW_PIXELS = 2048, SUN = [0.36, -0.48, 0.8];
+
+function program() {
+  const p = gl.createProgram();
+  for (const [kind, text] of [[gl.VERTEX_SHADER, `#version 300 es
+      in vec3 point, normal; uniform mat4 eye; uniform vec3 place, size, lift; uniform vec4 turn; out vec3 n, at, inside;
+      vec3 turned(vec3 v) { return v + 2.0 * cross(turn.yzw, cross(turn.yzw, v) + turn.x * v); }
+      void main() { inside = point * size; n = turned(normal / size); at = place + turned(inside + lift); gl_Position = eye * vec4(at, 1.0); }`],
+    [gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; precision highp sampler2DShadow;
+      in vec3 n, at, inside; out vec4 seen;
+      uniform vec3 color, size, sun, mid; uniform vec4 turn, from; uniform mat4 sunEye; uniform float solid, shade, texel, grid;
+      uniform int kind; uniform sampler2DShadow shadows;
+      vec3 turned(vec3 v) { return v + 2.0 * cross(turn.yzw, cross(turn.yzw, v) + turn.x * v); }
+      float sunlit(vec3 way) {         // how much of the sun gets here: 1 all, 0 none; soft at the shadow's edge
+        vec3 p = (sunEye * vec4(at + way * texel * 2.0, 1.0)).xyz * 0.5 + 0.5;
+        float sum = 0.0;
+        for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) sum += texture(shadows, p + vec3((vec2(x, y) - 1.5) * 1.4 / ${SHADOW_PIXELS}.0, 0.0));
+        float edge = smoothstep(0.42, 0.5, max(abs(p.x - 0.5), abs(p.y - 0.5)));
+        return mix(1.0, mix(sum / 16.0, 1.0, edge), shade);
+      }
+      void main() {
+        if (kind == ${PLAIN}) { seen = vec4(color, solid); return; }
+        vec3 way = normalize(n), look = normalize(from.xyz - at * from.w), base = pow(color, vec3(2.2));
+        float light = sunlit(way), clear = solid, shine = 0.10;
+        if (kind == ${BOX}) {          // the edges catch the light as if they were a little round
+          float least = min(size.x, min(size.y, size.z)), r = min(0.3 * least, max(0.0015, 1.5 * length(fwidth(at))));
+          way = normalize(turned(sign(inside) * max(abs(inside) - size + r, 0.0)));
+        }
+        if (kind == ${FLOOR}) {        // a grid of thin lines, and all of it fades away outwards
+          vec2 cell = at.xy / grid, thin = fwidth(cell), off = abs(fract(cell - 0.5) - 0.5);
+          vec2 on = (1.0 - smoothstep(thin * 0.3, thin * 1.1, off)) * (1.0 - smoothstep(0.2, 0.6, thin));
+          float line = max(on.x, on.y);
+          base *= 1.0 + 0.6 * line;
+          shine = 0.0;
+          clear = (1.0 - smoothstep(0.45, 1.0, length(at.xy - mid.xy) / size.x)) * (gl_FrontFacing ? 1.0 : 0.4 * line);
+        }
+        float facing = max(dot(way, look), 0.0);
+        vec3 lit = mix(vec3(0.24, 0.22, 0.20), vec3(0.40, 0.43, 0.49), way.z * 0.5 + 0.5)      // from the floor and from the sky
+          + vec3(0.72, 0.67, 0.58) * max(dot(way, sun), 0.0) * light + 0.10 * facing;
+        vec3 gleam = shine * (pow(max(dot(way, normalize(sun + look)), 0.0), 48.0) * light + 0.6 * pow(1.0 - facing, 4.0)) * vec3(1.0, 0.98, 0.95);
+        seen = vec4(pow(base * lit + gleam, vec3(1.0 / 2.2)), clear);
+      }`]]) {
+    const s = gl.createShader(kind);
+    gl.shaderSource(s, text); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p); gl.useProgram(p);
+  return p;
+}
+const prog = program();
+const uniform = Object.fromEntries(["eye", "place", "size", "lift", "turn", "color", "kind", "solid", "shade", "sun", "sunEye", "from", "mid", "texel", "grid"].map(n => [n, gl.getUniformLocation(prog, n)]));
+const attribute = { point: gl.getAttribLocation(prog, "point"), normal: gl.getAttribLocation(prog, "normal") };
+gl.enableVertexAttribArray(attribute.point);
+gl.enableVertexAttribArray(attribute.normal);
+gl.enable(gl.DEPTH_TEST);
+gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+gl.uniform1f(uniform.solid, 1);
+gl.uniform3fv(uniform.sun, SUN);
+
+// The shadows: how far the sun sees, as a picture taken from where it stands.
+const shadows = gl.createTexture(), sunPicture = gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D, shadows);
+gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW_PIXELS, SHADOW_PIXELS);
+for (const [what, value] of [["MIN_FILTER", "LINEAR"], ["MAG_FILTER", "LINEAR"], ["WRAP_S", "CLAMP_TO_EDGE"], ["WRAP_T", "CLAMP_TO_EDGE"], ["COMPARE_MODE", "COMPARE_REF_TO_TEXTURE"]])
+  gl.texParameteri(gl.TEXTURE_2D, gl["TEXTURE_" + what], gl[value]);
+gl.bindFramebuffer(gl.FRAMEBUFFER, sunPicture);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadows, 0);
+gl.drawBuffers([gl.NONE]);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+function mesh(triangles) {             // a list of corners, each [x, y, z, normal x, y, z]
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(triangles.flat()), gl.STATIC_DRAW);
+  return { buffer, count: triangles.length };
+}
+const square = (a, b, c, d) => [a, b, c, a, c, d];
+function boxMesh() {
+  const out = [];
+  for (let axis = 0; axis < 3; axis++) for (const side of [-1, 1]) {
+    const corner = (u, v) => { const p = [0, 0, 0], n = [0, 0, 0]; p[axis] = n[axis] = side; p[(axis + 1) % 3] = u; p[(axis + 2) % 3] = v; return [...p, ...n]; };
+    out.push(...square(corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)));
+  }
+  return mesh(out);
+}
+const ROUND = 32;
+function ballMesh() {
+  const at = (i, j) => { const a = i / ROUND * 2 * Math.PI, b = (j / 16 - 0.5) * Math.PI, p = [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)]; return [...p, ...p]; };
+  const out = [];
+  for (let i = 0; i < ROUND; i++) for (let j = 0; j < 16; j++) out.push(...square(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)));
+  return mesh(out);
+}
+function cylinderMesh() {
+  const out = [];
+  for (let i = 0; i < ROUND; i++) {
+    const [a, b] = [i, i + 1].map(k => k / ROUND * 2 * Math.PI).map(t => [Math.cos(t), Math.sin(t)]);
+    out.push(...square([...a, -1, ...a, 0], [...b, -1, ...b, 0], [...b, 1, ...b, 0], [...a, 1, ...a, 0]));
+    for (const z of [-1, 1]) out.push([0, 0, z, 0, 0, z], [...a, z, 0, 0, z], [...b, z, 0, 0, z]);
+  }
+  return mesh(out);
+}
+const meshes = { box: boxMesh(), ball: ballMesh(), cylinder: cylinderMesh() };
+const sheet = mesh(square(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(p => [...p, 0, 0, 0, 1])));
+const lines = gl.createBuffer();
+
+let flat = false;                      // true: one plain colour, no light
+function draw(m, place, turn, size, color, lift = [0, 0, 0], kind = m === meshes.box ? BOX : SMOOTH) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.buffer);
+  gl.vertexAttribPointer(attribute.point, 3, gl.FLOAT, false, 24, 0);
+  gl.vertexAttribPointer(attribute.normal, 3, gl.FLOAT, false, 24, 12);
+  gl.uniform3fv(uniform.place, place); gl.uniform4fv(uniform.turn, turn);
+  gl.uniform3fv(uniform.size, size); gl.uniform3fv(uniform.lift, lift);
+  gl.uniform3fv(uniform.color, color); gl.uniform1i(uniform.kind, flat ? PLAIN : kind);
+  gl.drawArrays(gl.TRIANGLES, 0, m.count);
+}
+function drawLines(points, color) {    // pairs of points
+  gl.bindBuffer(gl.ARRAY_BUFFER, lines);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flatMap(p => [...p, 0, 0, 1])), gl.DYNAMIC_DRAW);
+  gl.vertexAttribPointer(attribute.point, 3, gl.FLOAT, false, 24, 0);
+  gl.vertexAttribPointer(attribute.normal, 3, gl.FLOAT, false, 24, 12);
+  gl.uniform3fv(uniform.place, [0, 0, 0]); gl.uniform4fv(uniform.turn, [1, 0, 0, 0]);
+  gl.uniform3fv(uniform.size, [1, 1, 1]); gl.uniform3fv(uniform.lift, [0, 0, 0]);
+  gl.uniform3fv(uniform.color, color); gl.uniform1i(uniform.kind, PLAIN);
+  gl.drawArrays(gl.LINES, 0, points.length);
+}
+const rgb = hex => [1, 3, 5].map(i => parseInt((/^#[0-9a-f]{6}$/i.test(hex) ? hex : "#8a94a6").slice(i, i + 2), 16) / 255);
+
+const few = (lines, most = 6) => lines.length > most ? [...lines.slice(0, most - 1), `and ${lines.length - most + 1} more`] : lines;
+
+// ---- The camera ----
+function aim() {                       // at the middle of everything that is not the kitchen, from far enough to see it
+  const is_there = i => !["plane", "point"].includes(run.bodies[i].shape) && !(["still", "place"].includes(run.bodies[i].is) && (about.task || about.errand));
+  const all = run.pictures[0].bodies.filter((_, i) => is_there(i)), apart = run.pictures[0].bodies.filter((_, i) => is_there(i) && !run.bodies[i].room);
+  const seen = apart.length ? apart : all;       // the kitchen itself only if there is nothing else
+  if (!seen.length) return;
+  const low = [0, 1, 2].map(k => Math.min(...seen.map(b => b[k]))), high = [0, 1, 2].map(k => Math.max(...seen.map(b => b[k])));
+  camera.at = low.map((v, k) => (v + high[k]) / 2 + (about.task?.move[k] ?? 0) / 2);
+  camera.away = 0.25 + (about.errand ? 0.95 : 0.85) * Math.hypot(...low.map((v, k) => high[k] - v));
+}
+function axes() {
+  const [cu, su, cr, sr] = [Math.cos(look.up), Math.sin(look.up), Math.cos(look.round), Math.sin(look.round)];
+  return { back: [cu * cr, cu * sr, su], right: [-sr, cr, 0], up: [-su * cr, -su * sr, cu] };
+}
+function eye() {
+  const { back, right, up } = axes();
+  const from = camera.at.map((v, k) => v + back[k] * camera.away);
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const wide = canvas.width / canvas.height, f = 1.9 * Math.min(1, wide), near = 0.01, far = 20;
+  const [x, y, z] = [right, up, back].map(a => [...a, -dot(a, from)]);
+  if (look.flat) {                     // the same size near and far
+    const g = f / camera.away;
+    return [0, 1, 2, 3].flatMap(c => [x[c] * g / wide, y[c] * g, -2 * z[c] / far - (c === 3), +(c === 3)]);
+  }
+  const m = [x.map(v => v * f / wide), y.map(v => v * f), z.map((v, k) => v * (far + near) / (near - far) + (k === 3 ? 2 * far * near / (near - far) : 0)), z.map(v => -v)];
+  return [0, 1, 2, 3].flatMap(c => m.map(row => row[c]));
+}
+const zoom = by => { camera.away = Math.max(0.1, Math.min(8, camera.away * by)); };
+const turn = (dx, dy) => { look.round -= dx * 0.008; look.up = Math.max(-1.56, Math.min(1.56, look.up + dy * 0.008)); };
+function slide(dx, dy) {
+  const { right, up } = axes(), m = camera.away / (0.95 * Math.min(canvas.clientHeight, canvas.clientWidth));
+  camera.at = camera.at.map((v, k) => v + (up[k] * dy - right[k] * dx) * m);
+}
+for (const button of document.querySelectorAll("[data-look]"))
+  button.onclick = () => { [look.round, look.up] = button.dataset.look.split(" ").map(Number); remember(); if (run) aim(); };
+
+// Drag to turn; with shift, the right button or two fingers to slide; roll or pinch to come closer; click a thing to pick it.
+const fingers = new Map();
+let still = false, dragged = null;     // dragged: the thing that follows the pointer, while a scene is made
+canvas.oncontextmenu = e => e.preventDefault();
+canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); still = fingers.size === 1; dragged = still && wish && run && e.button === 0 ? takeUp(e) : null; };
+function takeUp(e) {
+  const body = under(e), thing = wish.things.find(t => t.name === run.bodies[body]?.name), at = ground(e);
+  return thing && at && { thing, body, off: thing.at.map((v, k) => v - at[k]) };
+}
+canvas.onpointercancel = e => fingers.delete(e.pointerId);
+canvas.onpointerup = e => {
+  fingers.delete(e.pointerId);
+  remember();
+  if (dragged) { if (!still) wish.draw(); dragged = null; return; }
+  if (still && run && e.button === 0) picked = under(e);
+};
+let moved = 0;
+canvas.onpointermove = e => {
+  const before = fingers.get(e.pointerId);
+  if (!before) return;
+  const [dx, dy] = [e.clientX - before[0], e.clientY - before[1]];
+  moved = still ? moved + Math.hypot(dx, dy) : 0;
+  if (moved > 4) still = false;
+  const apart = () => { const [a, b] = [...fingers.values()]; return Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])); };
+  const was = fingers.size === 2 ? apart() : 0;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (dragged && fingers.size === 1) {
+    const at = ground(e), place = run.pictures[0].bodies[dragged.body];
+    if (still || !at) return;
+    [0, 1].forEach(k => { const v = Math.round((at[k] + dragged.off[k]) * 200) / 200; place[k] += v - dragged.thing.at[k]; dragged.thing.at[k] = v; });
+  }
+  else if (fingers.size === 2) { zoom(was / apart()); slide(dx / 2, dy / 2); }
+  else if (e.shiftKey || e.buttons & 2) slide(dx, dy);
+  else turn(dx, dy);
+};
+canvas.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+
+// ---- Every time the screen is drawn ----
+function drawBodies(picture, colorOf, which = () => true) {
+  run.bodies.forEach(({ shape, size }, i) => {
+    if (!which(i)) return;
+    if (run.bodies[i].is === "place") return;
+    const b = picture.bodies[i], place = b.slice(0, 3), turn = b.slice(3), color = colorOf(i);
+    if (shape === "capsule") {
+      draw(meshes.cylinder, place, turn, size, color);
+      for (const side of [-1, 1]) draw(meshes.ball, place, turn, [size[0], size[0], size[0]], color, [0, 0, side * size[2]]);
+    } else if (meshes[shape]) draw(meshes[shape], place, turn, size, color);
+  });
+}
+const isLarge = ({ is, size }) => is === "still" && size.some(half => half > WALL_M);      // as a wall is
+function drawShadows(picture) {        // walls throw none: they would only darken the room one looks into
+  const reach = Math.min(4.5, camera.away + 0.1), texel = 2 * reach / SHADOW_PIXELS, deep = 8;
+  const right = [0.8, 0.6, 0], up = cross(SUN, right), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const [x, y] = [right, up].map(a => [...a.map(v => v / reach), -Math.round(dot(a, camera.at) / texel) * texel / reach]);
+  const z = [...SUN.map(v => -v / deep), dot(SUN, camera.at) / deep];
+  const m = [0, 1, 2, 3].flatMap(c => [x[c], y[c], z[c], +(c === 3)]);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sunPicture);
+  gl.viewport(0, 0, SHADOW_PIXELS, SHADOW_PIXELS);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(uniform.eye, false, m);
+  gl.enable(gl.POLYGON_OFFSET_FILL);    // a little behind, or a thing would shade itself in spots
+  gl.polygonOffset(2, 4);
+  flat = true;
+  drawBodies(picture, () => [0, 0, 0], i => !isLarge(run.bodies[i]));
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  flat = false;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindTexture(gl.TEXTURE_2D, shadows);
+  gl.uniformMatrix4fv(uniform.sunEye, false, m);
+  gl.uniform1f(uniform.texel, texel);
+}
+function drawFloor(z) {
+  const kitchen = run.bodies.some(isLarge), step = kitchen ? 0.3 : 0.1, mid = kitchen ? [camera.at[0], camera.at[1], z] : [0, 0, z];
+  gl.uniform3fv(uniform.mid, mid); gl.uniform1f(uniform.grid, step);
+  gl.enable(gl.BLEND);
+  draw(sheet, mid, [1, 0, 0, 0], [14 * step, 14 * step, 1], [0.2, 0.198, 0.19], [0, 0, 0], FLOOR);
+  gl.disable(gl.BLEND);
+}
+function under(e) {                    // which body is at the pointer: each is drawn in a colour that is its number
+  const box = canvas.getBoundingClientRect(), pixel = new Uint8Array(4);
+  gl.clearColor(0, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(uniform.eye, false, eye());
+  flat = true;
+  const before = wallsBefore();
+  drawBodies(run.pictures[Math.floor(now)], i => [((i + 1) & 255) / 255, ((i + 1) >> 8) / 255, 0], i => !before.has(i));
+  flat = false;
+  gl.readPixels((e.clientX - box.left) * devicePixelRatio, canvas.height - (e.clientY - box.top) * devicePixelRatio, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  const number = pixel[0] + 256 * pixel[1];
+  return number ? number - 1 : null;
+}
+// From outside a room one looks in through its wall: a large still box that stands before what is looked at.
+const WALL_M = 1;
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function turned([w, ...v], p) {        // p, turned as a body is
+  const once = cross(v, p), twice = cross(v, once.map((o, k) => o + w * p[k]));
+  return p.map((x, k) => x + 2 * twice[k]);
+}
+function wallsBefore() {
+  const { back } = axes();
+  return new Set(run.bodies.flatMap(({ is, shape, size, at }, i) => {
+    if (is !== "still" || shape !== "box" || size.filter(half => half > WALL_M).length !== 2) return [];
+    const thin = size.indexOf(Math.min(...size)), place = at ?? run.pictures[0].bodies[i];
+    const n = turned(place.slice(3), [0, 1, 2].map(k => +(k === thin)));
+    const along = a => n.reduce((sum, x, k) => sum + x * a[k], 0), wall = along(place), mid = along(camera.at);
+    return (along(camera.at.map((x, k) => x + back[k] * camera.away)) - wall) * (mid - wall) < 0 ? [i] : [];
+  }));
+}
+function drawRopes(picture) {
+  run.bodies.forEach(({ ropes }, i) => ropes?.forEach(([hook, on]) => {
+    const end = turned(picture.bodies[i].slice(3), on).map((v, k) => v + picture.bodies[i][k]);
+    rod(hook, end.map((v, k) => v - hook[k]), 0.004, [0.45, 0.53, 0.72]);
+  }));
+}
+function rod(from, along, thick, color) {
+  const long = size(along), [x, y, z] = along.map(v => v / long), w = 1 + z;
+  const turn = w < 1e-6 ? [0, 1, 0, 0] : [w, -y, x, 0].map(v => v / Math.hypot(w, x, y));
+  draw(meshes.cylinder, from, turn, [thick, thick, long / 2], color, [0, 0, long / 2]);
+}
+const FORCE_M_PER_N = 0.006, RED = [1, 0.25, 0.25];
+function drawForce({ at, force }) {    // a thin rod from where it presses, the way it presses
+  if (size(force) >= 0.05) rod(at, force.map(v => v * FORCE_M_PER_N), 0.0009, RED);
+}
+const drawPoint = ({ at }) => draw(meshes.ball, at, [1, 0, 0, 0], [0.0025, 0.0025, 0.0025], [1, 1, 1]);
+function drawTrail(body) {             // the way its middle has gone until now
+  const way = run.pictures.slice(0, Math.floor(now) + 1).map(p => p.bodies[body].slice(0, 3));
+  drawLines(way.slice(1).flatMap((p, i) => [way[i], p]), rgb("#b48be0"));
+}
+
+// Words in the picture: a name for each finger and thing, and how hard it is touched.
+const pen = $("words").getContext("2d");
+function drawWords(picture, m) {
+  Object.assign($("words"), { width: canvas.width, height: canvas.height });      // also wipes it
+  if (!look.names && !look.newtons) return;
+  const labels = new Map();            // a finger is one label, at its tip
+  const errand = about.errand && new Set([...about.errand.put.map(([thing]) => thing), ...about.errand.shut, run.bodies[picked]?.name]);
+  run.bodies.forEach((b, i) => { if (errand ? errand.has(b.name) : b.shape !== "plane" && b.shape !== "point") labels.set(finger(i) ?? plain(b.name), i); });
+  const taken = [];
+  pen.scale(devicePixelRatio, devicePixelRatio);
+  pen.font = "13px system-ui, sans-serif";
+  pen.textAlign = "center";
+  for (const [name, body] of labels) {
+    const mine = i => (finger(i) ?? plain(run.bodies[i].name)) === name;
+    const newtons = picture.touches.filter(t => ofPicked(t) && mine(t.on) !== mine(t.by)).reduce((sum, t) => sum + size(t.force), 0);
+    const words = [look.names && name, look.newtons && newtons >= 0.05 && newtons.toFixed(1) + " N"].filter(Boolean).join(" ");
+    if (!words) continue;
+    const [x, y, , w] = [0, 1, 2, 3].map(r => [...picture.bodies[body].slice(0, 3), 1].reduce((sum, v, c) => sum + v * m[c * 4 + r], 0));
+    const wide = pen.measureText(words).width + 8, left = (x / w + 1) / 2 * canvas.clientWidth;
+    const place = (1 - y / w) / 2 * canvas.clientHeight;
+    const free = top => !taken.some(([l, t, wd]) => Math.abs(l - left) < (wd + wide) / 2 && Math.abs(t - top) < 19);
+    const top = [0, -1, 1, -2, 2, -3, 3, -4, 4].map(k => place + 19 * k).find(free) ?? place;      // the nearest free place
+    taken.push([left, top, wide]);
+    pen.strokeStyle = "#9c9a92";
+    pen.beginPath(); pen.moveTo(left, place); pen.lineTo(left, top); pen.stroke();
+    pen.fillStyle = "#161615dd";
+    pen.fillRect(left - wide / 2, top - 9, wide, 18);
+    pen.fillStyle = "#e9e7e1";
+    pen.fillText(words, left, top + 4);
+  }
+}
+
+// The model does not wait for the film. One sees it at its own speed until the model does something new that moves the world:
+// then the rest runs by fast, up to where the new begins. Gives how many times faster.
+const CATCH_UP_S = 0.8;
+function hurry() {
+  if (!live?.following || !playing) return 1;
+  const start = ({ film }) => (live.starts[film[0]] ?? Infinity) + film[1];
+  const moves = live.said.filter(what => what.who === "script" || what.who === "finish").map(start).filter(at => at < run.pictures.length - 1);
+  const to = Math.max(0, ...moves);
+  if (now >= to) { live.hurry = null; return 1; }
+  if (live.hurry?.to !== to) live.hurry = { to, times: Math.max(4, (run.pictures[to].t - run.pictures[Math.floor(now)].t) / CATCH_UP_S / +$("speed").value) };
+  return live.hurry.times;
+}
+function wipe(w, h) {
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.086, 0.086, 0.082, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+}
+let last = performance.now();
+function frame(ms) {
+  const real = Math.min(0.1, (ms - last) / 1000) * +$("speed").value;
+  last = ms;
+  const [w, h] = [canvas.clientWidth, canvas.clientHeight].map(v => Math.round(v * devicePixelRatio));
+  if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+  if (run?.pictures.length && w && h) {
+    const end = run.pictures.length - 1;
+    if (playing && end > 0) {
+      const times = hurry(), on = now + real * times * end / run.pictures[end].t;
+      now = Math.min(end, times > 1 ? Math.min(on, live.hurry.to) : on);      // no further than to where the new begins
+      if (now >= end) play(false);
+    }
+    const picture = run.pictures[Math.floor(now)];
+    const watched = picked ?? (about.errand ? run.bodies.findIndex(b => b.name === "hand") : thing);     // what is followed and leaves a trail
+    if (look.follow && watched >= 0) camera.at = picture.bodies[watched].slice(0, 3);
+    const m = eye(), { back } = axes();
+    drawShadows(picture);
+    wipe(w, h);
+    gl.uniformMatrix4fv(uniform.eye, false, m);
+    gl.uniform4fv(uniform.from, look.flat ? [...back, 0] : [...camera.at.map((v, k) => v + back[k] * camera.away), 1]);
+    gl.uniform1f(uniform.shade, 1);
+    const floor = run.bodies.findIndex(b => b.shape === "plane");
+    const color = i => i === picked ? [1, 1, 1] : rgb(run.bodies[i].color);
+    const before = wallsBefore();
+    const clear = i => look.through && i !== picked && (finger(i) || run.bodies[i].name === "palm");
+    drawBodies(picture, color, i => !clear(i) && !before.has(i));
+    drawRopes(picture);
+    if (look.floor && floor >= 0) drawFloor(picture.bodies[floor][2]);
+    gl.enable(gl.BLEND);
+    gl.uniform1f(uniform.solid, 0.35);
+    drawBodies(picture, color, clear);
+    gl.uniform1f(uniform.solid, 1);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.uniform1f(uniform.shade, 0);
+    if (look.trail && watched >= 0) drawTrail(watched);
+    if (look.forces) picture.touches.filter(ofPicked).forEach(drawForce);
+    if (look.points) picture.touches.filter(ofPicked).forEach(drawPoint);
+    gl.enable(gl.DEPTH_TEST);
+    drawWords(picture, m);
+    showFacts(picture);
+  } else wipe(w, h);
+  for (const button of document.querySelectorAll("[data-look]"))
+    button.ariaPressed = button.dataset.look === look.round + " " + look.up;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Without a choice, the newest run of all. New runs come in by themselves.
+async function begin() {
+  while (!await load().then(() => true, () => false)) {
+    document.querySelector("#tree .wait").textContent = "The computer does not answer. It tries again.";
+    await new Promise(done => setTimeout(done, 2000));
+  }
+  const all = scenes.flatMap(s => s.runs.map(r => [r.about.when, s.scene + "/" + r.folder])).sort();
+  if (!chosen().scene && !["#live", "#new"].includes(location.hash) && !reading() && all.length && !phone.matches) location.hash = all.at(-1)[1];
+  else show();
+  for (;;) {                           // one at a time: on a slow line they would pile up
+    await new Promise(done => setTimeout(done, 5000));
+    if (!document.hidden && await load().catch(() => false)) show();
+  }
+}
+begin();
+</script>
+</html>

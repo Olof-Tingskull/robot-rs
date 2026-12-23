@@ -1,4 +1,4 @@
-use sim_rs::{Body, Cable, Joint, Material, Quat, SoftPad, Vec3, World};
+use sim_rs::{Body, Cable, Joint, Material, Quat, Shape, SoftPad, Vec3, World};
 
 const DT: f64 = 0.001;
 const G: f64 = 9.81;
@@ -1823,4 +1823,47 @@ fn api_push_lasts_one_step_and_contacts_carry_the_weight() {
     assert!((after - (50.0 / 0.5 - G) * DT).abs() < 1e-3, "one push: {after} m/s");
     w.step(DT);
     assert!(w.body_state(id).vel.z < after, "the push is gone after one step");
+}
+
+#[test]
+fn round_things_lie_flat_on_each_other_and_on_a_round_table() {
+    let mut w = World::new(Vec3::new(0.0, 0.0, -9.81));
+    let m = Material::default();
+    w.add_body(Body::still(Shape::Cylinder { radius: 0.45, half_height: 0.01 }, Vec3::new(0.0, 0.0, -0.01), Quat::IDENTITY, m));
+    let plate = |z: f64, x: f64| Body::dynamic_cylinder(0.12, 0.01, 0.45, Vec3::new(x, 0.0, z), Quat::IDENTITY, m);
+    let (low, high) = (w.add_body(plate(0.01, 0.0)), w.add_body(plate(0.031, 0.05)));
+    let book = w.add_body(Body::dynamic_box(Vec3::new(0.08, 0.05, 0.008), 0.5, Vec3::new(-0.25, 0.0, 0.009), Quat::IDENTITY, m));
+    for _ in 0..1000 {
+        w.step(0.001);
+    }
+    for (id, z) in [(low, 0.01), (high, 0.03), (book, 0.008)] {
+        let is = w.body_state(id);
+        assert!((is.pos.z - z).abs() < 5e-4 && is.vel.len() < 1e-3 && is.quat.w.abs() > 0.99999, "{id}: {:?} {:?}", is.pos, is.vel);
+    }
+}
+
+#[test]
+fn a_joint_counts_whole_turns() {
+    let mut w = World::new(Vec3::ZERO);
+    let m = Material::default();
+    let a = w.add_body(Body::still(Shape::Box { half: Vec3::new(0.01, 0.01, 0.01) }, Vec3::ZERO, Quat::IDENTITY, m));
+    let b = w.add_body(Body::dynamic_box(Vec3::new(0.05, 0.05, 0.05), 1.0, Vec3::new(0.0, 0.0, 0.2), Quat::IDENTITY, m));
+    let id = w.add_joint(Joint::hinge(&w.bodies, a, b, Vec3::ZERO, Vec3::Z, None));
+    w.bodies[b].omega = Vec3::Z * 5.0;
+    for _ in 0..2000 {
+        w.step(0.001);
+    }
+    assert!((w.joint_state(id).position - 10.0).abs() < 0.05, "{}", w.joint_state(id).position);
+}
+
+#[test]
+fn a_round_thing_right_over_the_middle_of_a_round_table_stays_on_it() {
+    let mut w = World::new(Vec3::new(0.0, 0.0, -G));
+    let m = Material::default();
+    w.add_body(Body::still(Shape::Cylinder { radius: 0.59, half_height: 0.0125 }, Vec3::new(0.0, 0.0, -0.0125), Quat::IDENTITY, m));
+    let egg = w.add_body(Body::dynamic_ellipsoid(Vec3::new(0.022, 0.022, 0.029), 0.06, Vec3::new(0.0, 0.0, 0.029), Quat::IDENTITY, m));
+    for _ in 0..500 {
+        w.step(DT);
+    }
+    assert!((w.bodies[egg].pos.z - 0.029).abs() < 2e-3, "it is at {}", w.bodies[egg].pos.z);
 }

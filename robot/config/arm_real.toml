@@ -1,0 +1,601 @@
+# The arm in eight ropes as it is drawn to be built: aluminium plates, carbon tubes, real motors. The drawing: "Kitchen robot on ropes" of
+# 2026-12-23 (43 kg in all), and robot/docs/build.md. Nothing is built or measured. DRAWN = from the drawing, weighed as solid parts.
+#
+# Its motors are RobStride's, motor, gear and electronics in one (MAKER: N·m for ever while turning / at most; kg):
+#   RS00 5 / 14, 0.31    RS03 20 / 60, 0.88    RS04 40 / 120, 1.42    RS06 11 / 36, 0.62 (the winches)
+# "For ever" is with a good plate to lead the heat away.
+#
+# As it hangs at the start, the arm straight down. Metres in the room, z up. A part's `pos` is where its weight has its middle; what is seen
+# of it and bumped into are the parts that are `part_of` it.
+
+[model]
+name = "arm"
+
+[arm]
+winch_m_s = 0.6                 # how fast a winch winds
+least_n = 5.0                   # no rope is let go slacker than this
+most_n = 400.0                  # or pulled harder. The motor gives 1200 at a drum of 60 mm; for ever, standing still, 260
+touch_m = 0.008                 # the ball holds what is this near
+holds_n = 90.0                  # and drops what pulls harder than this,
+holds_nm = 9.0                  # or turns harder
+low_m = 0.88                    # the box's middle is never lower than this,
+high_m = 2.18                   # or higher
+haste = 1.0                     # share of the speed its motors and winches could manage
+makes_up = 6.0                  # how fast the arm makes up for the box being off (a second)
+stills = [1200.0, 30.0]         # SIM: how hard the winches hold against the box's speed (N·s/m) and its turning (N·m·s). 80 for the turning shakes when orders come 8 ms late
+behind_m = 0.03                 # it waits when the hand is this far behind
+calms_s = 5.0                   # and gives up if it has not come to rest so long after its way should have ended
+
+[material.shell]
+friction = 0.4
+
+[[body]]
+name = "body"
+shape = "box"
+half = [0.18, 0.18, 0.1465]     # DRAWN: its floor 95 mm over the shoulder
+pos = [2.4, 2.1, 1.7]
+mass = 32.35                    # DRAWN: a floor of 10 mm steel 9.7, eight winches, the turn's motor, battery. Its weight lies some 7 cm lower than its middle: left out
+material = "shell"
+group = 2
+mask = 1
+color = "#4a5058"
+
+[[body]]
+name = "collar"                 # the fork under the box, with the shoulder's motor (RS04) on one side
+kind = "carrier"
+pos = [2.4, 2.13, 1.4585]
+mass = 2.30                     # DRAWN
+inertia = 0.010
+gravity_scale = 1.0
+
+[[body]]
+name = "shoulder"               # the block in the fork, with the upper twist's motor (RS03)
+kind = "carrier"
+pos = [2.4, 2.1, 1.4395]
+mass = 2.21                     # DRAWN
+inertia = 0.006
+gravity_scale = 1.0
+
+[[body]]
+name = "upper_arm"              # the tube 0.38, 11 cm down, and the elbow's fork with its motor (RS03) 1.25, 44 cm down
+kind = "carrier"
+pos = [2.4, 2.12, 1.0935]
+mass = 1.63                     # DRAWN
+inertia = 0.030
+gravity_scale = 1.0
+
+[[body]]
+name = "elbow"                  # the block in the elbow, with the forearm twist's motor (RS00)
+kind = "carrier"
+pos = [2.4, 2.1, 0.9825]
+mass = 0.84                     # DRAWN
+inertia = 0.003
+gravity_scale = 1.0
+
+[[body]]
+name = "forearm"                # the tube and the four strong servos that pull the fingers' strings 0.86, 12 cm down, and the wrist's fork with its motor (RS00) 0.55, 32 cm down
+kind = "carrier"
+pos = [2.4, 2.1, 0.7985]
+mass = 1.41                     # DRAWN
+inertia = 0.016
+gravity_scale = 1.0
+
+[[body]]
+name = "wrist"                  # the block in the wrist, with the sideways motor (RS00)
+kind = "carrier"
+pos = [2.4, 2.1, 0.6585]
+mass = 0.52                     # DRAWN
+inertia = 0.001
+gravity_scale = 1.0
+
+[[body]]
+name = "hand"                   # the bracket 0.24, and a ball as heavy as the hand, where the hand would hold a thing
+shape = "sphere"
+radius = 0.04
+pos = [2.4, 2.1, 0.4585]
+mass = 1.13                     # DRAWN: the hand is 0.89
+material = "shell"
+group = 2
+mask = 1
+color = "#f08a24"
+
+# What is seen and bumped into: one ball at each joint, its motor in it. Round where the drawing has corners (GUESS: just big enough to hold them).
+
+[[body]]
+name = "shoulder_ball"
+kind = "static"
+shape = "sphere"
+radius = 0.090
+pos = [2.4, 2.1, 1.4585]
+part_of = "shoulder"
+material = "shell"
+group = 2
+mask = 1
+color = "#4a5058"
+
+[[body]]
+name = "upper_tube"
+kind = "static"
+shape = "capsule"
+radius = 0.030                  # the tube is 40 mm across: cables beside it
+half_height = 0.180
+pos = [2.4, 2.1, 1.2385]
+part_of = "upper_arm"
+material = "shell"
+group = 2
+mask = 1
+color = "#d9dbe0"
+
+[[body]]
+name = "elbow_ball"
+kind = "static"
+shape = "sphere"
+radius = 0.070
+pos = [2.4, 2.1, 0.9985]
+part_of = "elbow"
+material = "shell"
+group = 2
+mask = 1
+color = "#4a5058"
+
+[[body]]
+name = "fore_servos"
+kind = "static"
+shape = "capsule"
+radius = 0.045
+half_height = 0.040
+pos = [2.4, 2.1, 0.8785]
+part_of = "forearm"
+material = "shell"
+group = 2
+mask = 1
+color = "#3f74b5"
+
+[[body]]
+name = "fore_tube"
+kind = "static"
+shape = "capsule"
+radius = 0.025
+half_height = 0.080
+pos = [2.4, 2.1, 0.7585]
+part_of = "forearm"
+material = "shell"
+group = 2
+mask = 1
+color = "#d9dbe0"
+
+[[body]]
+name = "wrist_ball"
+kind = "static"
+shape = "sphere"
+radius = 0.045
+pos = [2.4, 2.1, 0.6585]
+part_of = "wrist"
+material = "shell"
+group = 2
+mask = 1
+color = "#4a5058"
+
+[[body]]
+name = "stem"
+kind = "static"
+shape = "capsule"
+radius = 0.022
+half_height = 0.065
+pos = [2.4, 2.1, 0.5585]
+part_of = "hand"
+material = "shell"
+group = 2
+mask = 1
+color = "#d9dbe0"
+
+# The small wheels the ropes run in over. Only seen: nothing meets them.
+
+[[body]]
+name = "wheel_1"
+kind = "static"
+shape = "sphere"
+radius = 0.020
+pos = [2.2060, 1.8980, 1.7965]
+part_of = "body"
+material = "shell"
+group = 0
+mask = 0
+color = "#c9ced6"
+
+[[body]]
+name = "wheel_2"
+kind = "static"
+shape = "sphere"
+radius = 0.020
+pos = [2.6020, 1.9060, 1.7965]
+part_of = "body"
+material = "shell"
+group = 0
+mask = 0
+color = "#c9ced6"
+
+[[body]]
+name = "wheel_3"
+kind = "static"
+shape = "sphere"
+radius = 0.020
+pos = [2.5940, 2.3020, 1.7965]
+part_of = "body"
+material = "shell"
+group = 0
+mask = 0
+color = "#c9ced6"
+
+[[body]]
+name = "wheel_4"
+kind = "static"
+shape = "sphere"
+radius = 0.020
+pos = [2.1980, 2.2940, 1.7965]
+part_of = "body"
+material = "shell"
+group = 0
+mask = 0
+color = "#c9ced6"
+
+[[body]]
+name = "wheel_5"
+kind = "static"
+shape = "sphere"
+radius = 0.020
+pos = [2.1980, 1.9060, 1.6095]
+part_of = "body"
+material = "shell"
+group = 0
+mask = 0
+color = "#c9ced6"
+
+[[body]]
+name = "wheel_6"
+kind = "static"
+shape = "sphere"
+radius = 0.020
+pos = [2.5940, 1.8980, 1.6095]
+part_of = "body"
+material = "shell"
+group = 0
+mask = 0
+color = "#c9ced6"
+
+[[body]]
+name = "wheel_7"
+kind = "static"
+shape = "sphere"
+radius = 0.020
+pos = [2.6020, 2.2940, 1.6095]
+part_of = "body"
+material = "shell"
+group = 0
+mask = 0
+color = "#c9ced6"
+
+[[body]]
+name = "wheel_8"
+kind = "static"
+shape = "sphere"
+radius = 0.020
+pos = [2.2060, 2.3020, 1.6095]
+part_of = "body"
+material = "shell"
+group = 0
+mask = 0
+color = "#c9ced6"
+
+# A plate in the ceiling at each hook, so that it is seen what the ropes sit in. Nothing meets them.
+
+[[body]]
+name = "ceiling_1"
+kind = "static"
+shape = "box"
+half = [0.04, 0.04, 0.01]
+pos = [1.05, 3.08, 2.48]
+material = "shell"
+group = 0
+mask = 0
+color = "#8b929c"
+
+[[body]]
+name = "ceiling_2"
+kind = "static"
+shape = "box"
+half = [0.04, 0.04, 0.01]
+pos = [0.45, 0.55, 2.48]
+material = "shell"
+group = 0
+mask = 0
+color = "#8b929c"
+
+[[body]]
+name = "ceiling_3"
+kind = "static"
+shape = "box"
+half = [0.04, 0.04, 0.01]
+pos = [3.77, 0.45, 2.48]
+material = "shell"
+group = 0
+mask = 0
+color = "#8b929c"
+
+[[body]]
+name = "ceiling_4"
+kind = "static"
+shape = "box"
+half = [0.04, 0.04, 0.01]
+pos = [4.08, 2.51, 2.48]
+material = "shell"
+group = 0
+mask = 0
+color = "#8b929c"
+
+[[body]]
+name = "ceiling_5"
+kind = "static"
+shape = "box"
+half = [0.04, 0.04, 0.01]
+pos = [3.2, 0.05, 2.48]
+material = "shell"
+group = 0
+mask = 0
+color = "#8b929c"
+
+[[body]]
+name = "ceiling_6"
+kind = "static"
+shape = "box"
+half = [0.04, 0.04, 0.01]
+pos = [4.42, 2.92, 2.48]
+material = "shell"
+group = 0
+mask = 0
+color = "#8b929c"
+
+[[body]]
+name = "ceiling_7"
+kind = "static"
+shape = "box"
+half = [0.04, 0.04, 0.01]
+pos = [1.05, 3.53, 2.48]
+material = "shell"
+group = 0
+mask = 0
+color = "#8b929c"
+
+[[body]]
+name = "ceiling_8"
+kind = "static"
+shape = "box"
+half = [0.04, 0.04, 0.01]
+pos = [0.78, 1.8, 2.48]
+material = "shell"
+group = 0
+mask = 0
+color = "#8b929c"
+
+# The joints, from the box to the hand. `damping`: how the motor's drive brakes against speed, set so that what hangs from the joint comes to
+# rest without swinging (PHYSICS: 0.6 of what just stops it, for the arm half stretched out). How far each goes: DRAWN. How fast it may turn is `degrees_s` of its motor: GUESS, far less than it could.
+
+[[joint]]
+name = "turn"                   # the whole arm about the upright line
+parent = "body"
+child = "collar"
+anchor = [2.4, 2.1, 1.4585]
+axis = [0.0, 0.0, 1.0]
+limits_deg = [-180.0, 180.0]
+damping = 80.0
+
+[[joint]]
+name = "shoulder"               # swings the arm up
+parent = "collar"
+child = "shoulder"
+anchor = [2.4, 2.1, 1.4585]
+axis = [0.0, 1.0, 0.0]
+limits_deg = [-100.0, 100.0]
+damping = 90.0
+
+[[joint]]
+name = "upper_twist"            # turns the upper arm about itself: which way the elbow points
+parent = "shoulder"
+child = "upper_arm"
+anchor = [2.4, 2.1, 1.4585]
+axis = [0.0, 0.0, 1.0]
+limits_deg = [-180.0, 180.0]
+damping = 25.0
+
+[[joint]]
+name = "elbow"
+parent = "upper_arm"
+child = "elbow"
+anchor = [2.4, 2.1, 0.9985]
+axis = [0.0, 1.0, 0.0]
+limits_deg = [0.0, 130.0]
+damping = 38.0
+
+[[joint]]
+name = "fore_twist"             # turns the forearm about itself
+parent = "elbow"
+child = "forearm"
+anchor = [2.4, 2.1, 0.9985]
+axis = [0.0, 0.0, 1.0]
+limits_deg = [-180.0, 180.0]
+damping = 3.0
+
+[[joint]]
+name = "wrist_bend"
+parent = "forearm"
+child = "wrist"
+anchor = [2.4, 2.1, 0.6585]
+axis = [0.0, 1.0, 0.0]
+limits_deg = [-90.0, 90.0]
+damping = 4.8
+
+[[joint]]
+name = "wrist_side"
+parent = "wrist"
+child = "hand"
+anchor = [2.4, 2.1, 0.6585]
+axis = [1.0, 0.0, 0.0]
+limits_deg = [-35.0, 35.0]
+damping = 4.8
+
+[[servo]]
+name = "turn"                   # RS03
+joint = "turn"
+kp = 3000.0
+max_torque = 60.0
+degrees_s = 90.0
+
+[[servo]]
+name = "shoulder"               # RS04
+joint = "shoulder"
+kp = 4000.0
+max_torque = 120.0
+degrees_s = 80.0
+
+[[servo]]
+name = "upper_twist"            # RS03
+joint = "upper_twist"
+kp = 1500.0
+max_torque = 60.0
+degrees_s = 120.0
+
+[[servo]]
+name = "elbow"                  # RS03
+joint = "elbow"
+kp = 3000.0
+max_torque = 60.0
+degrees_s = 100.0
+
+[[servo]]
+name = "fore_twist"             # RS00
+joint = "fore_twist"
+kp = 400.0
+max_torque = 14.0
+degrees_s = 140.0
+
+[[servo]]
+name = "wrist_bend"             # RS00
+joint = "wrist_bend"
+kp = 400.0
+max_torque = 14.0
+degrees_s = 140.0
+
+[[servo]]
+name = "wrist_side"             # RS00
+joint = "wrist_side"
+kp = 400.0
+max_torque = 14.0
+degrees_s = 140.0
+
+# The ropes: from a hook in the ceiling to a small wheel outside a corner of the box, four 56 mm over its floor and four 243 mm (DRAWN). 2 mm
+# Dyneema: 1 mm longer for every 30 N (PHYSICS: the 1.5 mm's 17 N, by how thick it is). The hooks are where they were found for the first arm.
+
+[[body]]
+name = "hook_1"
+kind = "anchor"
+pos = [1.05, 3.08, 2.47]
+
+[[cable]]
+name = "rope_1"
+a = "hook_1"
+b = "body"
+local_b = [-0.194, -0.202, 0.0965]
+rest_length = 1.7852
+elastic = { stiffness = 30000.0, damping = 20.0 }
+
+[[body]]
+name = "hook_2"
+kind = "anchor"
+pos = [0.45, 0.55, 2.47]
+
+[[cable]]
+name = "rope_2"
+a = "hook_2"
+b = "body"
+local_b = [0.202, -0.194, 0.0965]
+rest_length = 2.6312
+elastic = { stiffness = 30000.0, damping = 20.0 }
+
+[[body]]
+name = "hook_3"
+kind = "anchor"
+pos = [3.77, 0.45, 2.47]
+
+[[cable]]
+name = "rope_3"
+a = "hook_3"
+b = "body"
+local_b = [0.194, 0.202, 0.0965]
+rest_length = 2.2949
+elastic = { stiffness = 30000.0, damping = 20.0 }
+
+[[body]]
+name = "hook_4"
+kind = "anchor"
+pos = [4.08, 2.51, 2.47]
+
+[[cable]]
+name = "rope_4"
+a = "hook_4"
+b = "body"
+local_b = [-0.202, 0.194, 0.0965]
+rest_length = 2.0105
+elastic = { stiffness = 30000.0, damping = 20.0 }
+
+[[body]]
+name = "hook_5"
+kind = "anchor"
+pos = [3.2, 0.05, 2.47]
+
+[[cable]]
+name = "rope_5"
+a = "hook_5"
+b = "body"
+local_b = [-0.202, -0.194, -0.0905]
+rest_length = 2.2780
+elastic = { stiffness = 30000.0, damping = 20.0 }
+
+[[body]]
+name = "hook_6"
+kind = "anchor"
+pos = [4.42, 2.92, 2.47]
+
+[[cable]]
+name = "rope_6"
+a = "hook_6"
+b = "body"
+local_b = [0.194, -0.202, -0.0905]
+rest_length = 2.2626
+elastic = { stiffness = 30000.0, damping = 20.0 }
+
+[[body]]
+name = "hook_7"
+kind = "anchor"
+pos = [1.05, 3.53, 2.47]
+
+[[cable]]
+name = "rope_7"
+a = "hook_7"
+b = "body"
+local_b = [0.202, 0.194, -0.0905]
+rest_length = 2.1626
+elastic = { stiffness = 30000.0, damping = 20.0 }
+
+[[body]]
+name = "hook_8"
+kind = "anchor"
+pos = [0.78, 1.8, 2.47]
+
+[[cable]]
+name = "rope_8"
+a = "hook_8"
+b = "body"
+local_b = [-0.194, 0.202, -0.0905]
+rest_length = 1.7395
+elastic = { stiffness = 30000.0, damping = 20.0 }
+

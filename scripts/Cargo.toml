@@ -1,0 +1,11 @@
+[package]
+name = "scripts"
+version = "0.1.0"
+edition = "2024"
+description = "Reads saved runs: puts tags on them, tells them in words. Must never depend on the simulation or the robot"
+
+[dependencies]
+math = { path = "../math" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"

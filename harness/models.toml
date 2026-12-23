@@ -1,0 +1,10 @@
+# Who may steer the robot. What Gemini has to offer is asked of its own program (`agy models`).
+
+[claude]
+models = [["opus", "Opus"], ["sonnet", "Sonnet"], ["haiku", "Haiku"], ["fable", "Fable"]]   # as `claude --model` knows them
+efforts = ["low", "medium", "high", "xhigh", "max"]
+
+[first]          # until another is picked
+who = "claude"
+model = "opus"
+effort = "high"  # GUESS

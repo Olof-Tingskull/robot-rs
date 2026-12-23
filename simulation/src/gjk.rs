@@ -93,7 +93,11 @@ fn handle_simplex(s: &mut [SupportPt; 4], count: &mut usize, dir: &mut Vec3) -> 
             let ab = b.p - a.p;
             let ao = -a.p;
             if ab.dot(ao) > 0.0 {
-                *dir = ab.cross(ao).cross(ab);
+                let aside = ab.cross(ao);
+                // The origin on the line itself, as when a round thing lies right over the middle of a table: any way aside will do.
+                const ON_LINE_M: Real = 1e-9;
+                let is_on_line = aside.len() < ON_LINE_M * ab.len();
+                *dir = if is_on_line { ab.cross(if ab.x.abs() < 0.5 * ab.len() { Vec3::X } else { Vec3::Y }) } else { aside.cross(ab) };
             } else {
                 s[0] = a;
                 *count = 1;

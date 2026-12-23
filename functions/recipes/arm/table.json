@@ -1,0 +1,9 @@
+[
+  ["open", {"door": "drawer_top"}],
+  ["take", {"thing": "spoon", "from": "above"}],
+  ["put", {"place": "drawer_top/inside", "deep": 0.2}],
+  ["shut", {"door": "drawer_top"}],
+  ["take", {"thing": "mug_2", "from": "above"}],
+  ["put", {"place": "sink/inside", "across": 0.8}],
+  ["rest", {}]
+]

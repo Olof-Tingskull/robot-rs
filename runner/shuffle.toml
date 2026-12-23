@@ -1,0 +1,4 @@
+# A scene with everything loose put a little elsewhere ("arm/mug#3"). GUESS.
+
+most_m = 0.015      # so near each other do things stand that more would put one in another
+most_deg = 15.0

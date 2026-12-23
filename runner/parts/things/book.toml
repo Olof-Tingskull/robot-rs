@@ -1,0 +1,15 @@
+# book: box, 210 x 150 x 25 mm, 400 g.
+
+[material.book]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "book"
+shape = "box"
+half = [0.105, 0.075, 0.0125]
+pos = [0.0, 0.0, 0.0125]
+mass = 0.4
+material = "book"
+color = "#f87171"

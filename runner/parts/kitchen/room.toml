@@ -1,0 +1,469 @@
+# A kitchen: a corner with a fridge, a sink, a cooker, cupboards and drawers, and a round table in the room before it. Built from a film
+# of a real one. Every length is FILM: worked out from 209 points in eleven pictures of it, with the oven's and the fridge's 595 mm as the
+# scale. Good to some 3 cm along the walls, 1 to 2 cm for a cupboard. Nothing is measured with a tape. What is GUESS says so.
+#
+# Metres. x from the wall with the fridge, y from the wall behind the table to the wall with the cooker, z up from the floor.
+# What the words mean: `runner/src/furniture.rs`. Left out: the lamps (they hang where the robot has to pass), the
+# rugs, the shoes, and the rest of the flat: the room goes on past x = 4.6.
+
+[material.floor]
+friction = 0.6
+
+[material.furniture]
+friction = 0.6                  # GUESS
+
+[build]
+board_m = 0.018                 # GUESS the boards of a cupboard
+door_m = 0.02                   # GUESS
+gap_m = 0.003                   # SIM a door stands this far in front, so that it does not rub
+room_m = 0.006                  # SIM on each side of a drawer
+handle_m = 0.012                # GUESS how thick a handle's bar is
+handle_out_m = 0.035            # GUESS how far it stands out
+handle_long_m = 0.16            # GUESS
+door_kg_m2 = 12.0               # GUESS what a door weighs for its size
+drawer_kg = 3.0                 # GUESS
+resists = 2.0                   # SIM how hard a door or a drawer is to move fast (N·m·s, N·s/m): this also keeps it where it is left
+
+[[body]]
+name = "floor"
+kind = "static"
+shape = "plane"
+material = "floor"
+
+# ---- the walls, the beam and the two doors ----
+
+[[block]]
+name = "wall_1"
+from = [-0.1, -0.1, 0]
+size = [0.1, 0.29, 2.5]
+color = "#ece8de"
+
+[[block]]
+name = "wall_1b"
+from = [-0.1, 1.08, 0]
+size = [0.1, 2.72, 2.5]
+color = "#ece8de"
+
+[[block]]
+name = "wall_1c"
+from = [-0.1, 0.19, 2.07]
+size = [0.1, 0.89, 0.43]
+color = "#ece8de"
+
+[[block]]
+name = "wall_2"
+from = [0, 3.7, 0]
+size = [4.6, 0.1, 2.5]
+color = "#ece8de"
+
+[[block]]
+name = "wall_3"
+from = [0, -0.1, 0]
+size = [0.7, 0.1, 2.5]
+color = "#ece8de"
+
+[[block]]
+name = "wall_3b"
+from = [1.55, -0.1, 0]
+size = [3.05, 0.1, 2.5]
+color = "#ece8de"
+
+[[block]]
+name = "wall_3c"
+from = [0.7, -0.1, 2.07]
+size = [0.85, 0.1, 0.43]
+color = "#ece8de"
+
+[[block]]
+name = "beam"
+from = [0, 0, 2.3]
+size = [0.285, 1.86, 0.2]
+color = "#ece8de"
+
+[[cupboard]]
+name = "front_door_frame"
+from = [-0.1, 0.19, 0]
+size = [0.1, 0.89, 2.07]
+faces = "+x"
+color = "#f5f5f2"
+back = false
+board_m = 0.02
+doors = [{ name = "front_door", hinge = "left", along = [0.02, 0.87], up = [0.02, 2.05], opens_deg = -85, color = "#5b2e1c" }]     # GUESS that it opens outwards
+
+[[cupboard]]
+name = "bathroom_door_frame"
+from = [0.7, -0.1, 0]
+size = [0.85, 0.1, 2.07]
+faces = "+y"
+color = "#f5f5f2"
+back = false
+board_m = 0.02
+doors = [{ name = "bathroom_door", hinge = "right", opens_deg = 90 }]
+
+[[block]]                       # GUESS
+name = "meter_box"
+from = [0.05, 0, 1.75]
+size = [0.35, 0.13, 0.35]
+color = "#f5f5f2"
+
+[[block]]                       # GUESS
+name = "coats"
+from = [0.05, 0, 0.95]
+size = [0.5, 0.3, 0.75]
+color = "#3c4038"
+
+# ---- along the wall with the front door ----
+
+[[block]]
+name = "dishwasher"
+from = [0, 1.385, 0.04]
+size = [0.58, 0.45, 0.78]
+color = "#8d8f92"
+
+[[block]]
+name = "dishwasher_side"
+from = [0, 1.34, 0]
+size = [0.66, 0.035, 0.875]
+color = "#6b4a30"
+
+[[block]]
+name = "dishwasher_top"
+from = [0, 1.34, 0.875]
+size = [0.66, 0.52, 0.04]
+color = "#6b4a30"
+
+[[block]]
+name = "coffee_maker"
+from = [0.08, 1.42, 0.915]
+size = [0.2, 0.18, 0.335]
+color = "#222224"
+
+[[block]]
+name = "fridge_side"
+from = [0, 1.86, 0]
+size = [0.62, 0.02, 2.5]
+color = "#f5f5f2"
+
+[[cupboard]]
+name = "fridge"
+from = [0, 1.88, 0]
+size = [0.645, 0.6, 1.86]
+faces = "+x"
+color = "#b2b5ba"
+board_m = 0.04
+shelves = [0.75, 1.12, 1.45]    # the first is the floor between the freezer and the fridge
+doors = [
+    { name = "freezer_door", hinge = "left", up = [0.02, 0.76], opens_deg = 100 },
+    { name = "fridge_door", hinge = "left", up = [0.78, 1.86], opens_deg = 100 },
+]
+
+[[cupboard]]
+name = "over_fridge"
+from = [0, 1.88, 1.88]
+size = [0.6, 0.6, 0.47]
+faces = "+x"
+color = "#f5f5f2"
+doors = [{ name = "over_fridge_door", hinge = "left", opens_deg = 100 }]
+
+[[block]]
+name = "over_fridge_top"
+from = [0, 1.88, 2.35]
+size = [0.62, 0.6, 0.15]
+color = "#f5f5f2"
+
+[[cupboard]]
+name = "under_sink"
+from = [0, 2.5, 0.13]
+size = [0.58, 0.51, 0.735]
+faces = "+x"
+color = "#f5f5f2"
+top = false
+doors = [{ name = "under_sink_door", hinge = "right", up = [0.0, 0.58], opens_deg = 90 }]
+
+[[block]]
+name = "under_sink_front"
+from = [0.58, 2.5, 0.715]
+size = [0.023, 0.51, 0.15]
+color = "#f5f5f2"
+
+[[block]]
+name = "corner"
+from = [0, 3.01, 0.13]
+size = [0.603, 0.69, 0.735]
+color = "#f5f5f2"
+
+[[block]]                       # the strip between the corner and the drawers
+name = "corner_front"
+from = [0.603, 3.117, 0.13]
+size = [0.092, 0.583, 0.735]
+color = "#f5f5f2"
+
+[[block]]
+name = "plinth_1"
+from = [0, 2.5, 0]
+size = [0.55, 1.2, 0.13]
+color = "#f5f5f2"
+
+[[block]]                       # the worktop, round the hole for the sink
+name = "worktop_1"
+from = [0, 2.5, 0.865]
+size = [0.12, 1.2, 0.04]
+color = "#bd8f5c"
+
+[[block]]
+name = "worktop_2"
+from = [0.5, 2.5, 0.865]
+size = [0.125, 1.2, 0.04]
+color = "#bd8f5c"
+
+[[block]]
+name = "worktop_3"
+from = [0.12, 2.5, 0.865]
+size = [0.38, 0.07, 0.04]
+color = "#bd8f5c"
+
+[[block]]
+name = "worktop_4"
+from = [0.12, 3.0, 0.865]
+size = [0.38, 0.7, 0.04]
+color = "#bd8f5c"
+
+[[block]]
+name = "sink/bottom"
+from = [0.12, 2.57, 0.695]
+size = [0.38, 0.43, 0.012]
+color = "#a4a7ab"
+
+[[block]]
+name = "sink/side_1"
+from = [0.12, 2.57, 0.707]
+size = [0.38, 0.006, 0.193]
+color = "#a4a7ab"
+
+[[block]]
+name = "sink/side_2"
+from = [0.12, 2.994, 0.707]
+size = [0.38, 0.006, 0.193]
+color = "#a4a7ab"
+
+[[block]]
+name = "sink/side_3"
+from = [0.12, 2.576, 0.707]
+size = [0.006, 0.418, 0.193]
+color = "#a4a7ab"
+
+[[block]]
+name = "sink/side_4"
+from = [0.494, 2.576, 0.707]
+size = [0.006, 0.418, 0.193]
+color = "#a4a7ab"
+
+[[place]]
+name = "sink/inside"
+from = [0.126, 2.576, 0.707]
+size = [0.368, 0.418, 0.198]
+
+[[block]]
+name = "tap_1"
+from = [0.03, 2.77, 0.905]
+size = [0.05, 0.05, 0.26]
+color = "#c4c7cb"
+
+[[block]]
+name = "tap_2"
+from = [0.03, 2.78, 1.165]
+size = [0.2, 0.03, 0.03]
+color = "#c4c7cb"
+
+[[cupboard]]
+name = "over_sink"
+from = [0, 2.5, 1.41]
+size = [0.32, 0.86, 0.94]
+faces = "+x"
+color = "#f5f5f2"
+shelves = [0.32, 0.63]
+doors = [
+    { name = "over_sink_left", hinge = "left", along = [0.0, 0.43], opens_deg = 90 },       # the fridge stands beside it: no further
+    { name = "over_sink_right", hinge = "right", along = [0.43, 0.86], opens_deg = 85 },
+]
+
+[[block]]
+name = "over_sink_top"
+from = [0, 2.5, 2.35]
+size = [0.34, 0.86, 0.15]
+color = "#f5f5f2"
+
+# ---- along the wall with the cooker ----
+
+[[cupboard]]
+name = "drawers"
+from = [0.695, 3.14, 0.13]
+size = [0.45, 0.56, 0.735]
+faces = "-y"
+color = "#f5f5f2"
+drawers = [
+    { name = "drawer_bottom", up = [0.0, 0.29] },
+    { name = "drawer_middle", up = [0.29, 0.57] },
+    { name = "drawer_top", up = [0.57, 0.735] },
+]
+
+[[cupboard]]
+name = "under_oven"
+from = [1.145, 3.14, 0.13]
+size = [0.6, 0.56, 0.245]
+faces = "-y"
+color = "#f5f5f2"
+drawers = [{ name = "oven_drawer", up = [0.0, 0.245] }]
+
+[[cupboard]]
+name = "oven"
+from = [1.145, 3.14, 0.375]
+size = [0.6, 0.56, 0.47]
+faces = "-y"
+color = "#39393c"
+shelves = [0.2]
+doors = [{ name = "oven_door", hinge = "bottom", up = [0.0, 0.37], opens_deg = 85 }]
+
+[[block]]
+name = "oven_front"
+from = [1.145, 3.117, 0.75]
+size = [0.6, 0.023, 0.095]
+color = "#39393c"
+
+[[block]]
+name = "over_oven"
+from = [1.145, 3.14, 0.845]
+size = [0.6, 0.56, 0.02]
+color = "#39393c"
+
+[[cupboard]]
+name = "end_cupboard"
+from = [1.745, 3.14, 0.13]
+size = [0.315, 0.56, 0.735]
+faces = "-y"
+color = "#f5f5f2"
+shelves = [0.36]
+doors = [{ name = "end_cupboard_door", hinge = "right", up = [0.0, 0.58], opens_deg = 100 }]
+
+[[block]]
+name = "end_cupboard_front"
+from = [1.745, 3.117, 0.715]
+size = [0.315, 0.023, 0.15]
+color = "#f5f5f2"
+
+[[block]]
+name = "plinth_2"
+from = [0.6, 3.19, 0]
+size = [1.46, 0.51, 0.13]
+color = "#f5f5f2"
+
+[[block]]
+name = "worktop_5"
+from = [0.625, 3.093, 0.865]
+size = [1.45, 0.607, 0.04]
+color = "#bd8f5c"
+
+[[block]]                       # two plates, 29 cm wide
+name = "cooker"
+from = [1.295, 3.155, 0.905]
+size = [0.288, 0.515, 0.005]
+color = "#1c1c1e"
+
+[[place]]
+name = "cooker/top"
+from = [1.295, 3.155, 0.91]
+size = [0.288, 0.515, 0.295]
+
+[[place]]                       # the free piece at its end, by the plates
+name = "worktop/end"
+from = [1.6, 3.12, 0.905]
+size = [0.465, 0.54, 0.3]
+
+[[cupboard]]
+name = "over_counter"
+from = [0.37, 3.38, 1.41]
+size = [0.61, 0.32, 0.94]
+faces = "-y"
+color = "#f5f5f2"
+shelves = [0.32, 0.63]
+doors = [{ name = "over_counter_door", hinge = "left", opens_deg = 78 }]    # towards the corner, until it stands by the other cupboard's handle
+
+[[block]]
+name = "over_corner"
+from = [0, 3.36, 1.41]
+size = [0.37, 0.34, 1.09]
+color = "#f5f5f2"
+
+[[block]]
+name = "over_counter_top"
+from = [0.37, 3.36, 2.35]
+size = [0.61, 0.34, 0.15]
+color = "#f5f5f2"
+
+[[block]]                       # its slope in three steps
+name = "hood_1"
+from = [1.14, 3.205, 1.655]
+size = [0.605, 0.495, 0.045]
+color = "#55575b"
+
+[[block]]
+name = "hood_2"
+from = [1.19, 3.29, 1.7]
+size = [0.52, 0.41, 0.08]
+color = "#55575b"
+
+[[block]]
+name = "hood_3"
+from = [1.24, 3.38, 1.78]
+size = [0.42, 0.32, 0.08]
+color = "#55575b"
+
+[[block]]
+name = "hood_4"
+from = [1.295, 3.468, 1.86]
+size = [0.31, 0.232, 0.64]
+color = "#55575b"
+
+# ---- the room ----
+
+[[table]]
+name = "table"
+at = [2.48, 0.64]
+radius = 0.59
+high = 0.74
+thick = 0.025
+kg = 12.0                       # GUESS
+color = "#e0cba8"
+
+[[place]]
+name = "table/top"
+from = [2.1, 0.26, 0.74]
+size = [0.76, 0.76, 0.3]
+
+[[chair]]
+name = "chair_1"
+at = [2.5, 1.42]
+looks_deg = -90
+kg = 4.0                        # GUESS
+color = "#e0cba8"
+
+[[chair]]
+name = "chair_2"
+at = [3.27, 0.7]
+looks_deg = 180
+kg = 4.0                        # GUESS
+color = "#e0cba8"
+
+[[chair]]
+name = "chair_3"
+at = [1.72, 0.62]
+looks_deg = 0
+kg = 4.0                        # GUESS
+color = "#e0cba8"
+
+[[chair]]
+name = "chair_4"
+at = [2.37, 3.44]
+looks_deg = -90
+kg = 4.0                        # GUESS
+color = "#e0cba8"

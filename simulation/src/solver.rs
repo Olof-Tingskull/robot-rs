@@ -175,7 +175,7 @@ impl Solver {
         for (ji, j) in joints.iter().enumerate() {
             let ba = &bodies[j.a];
             let bb = &bodies[j.b];
-            if ba.is_static && bb.is_static {
+            if j.off || ba.is_static && bb.is_static {
                 continue;
             }
             let pa = ba.pos + ba.rot.mul_vec(j.local_anchor_a);
@@ -219,6 +219,7 @@ impl Solver {
                 let eff = match j.kind {
                     JointKind::Hinge => pure_ang_term(ba, axis_a) + pure_ang_term(bb, axis_a),
                     JointKind::Slide => inv_m_sum + angular_term(ba, ra, axis_a) + angular_term(bb, rb, axis_a),
+                    JointKind::Weld => 0.0,
                 };
                 if eff > 1e-18 {
                     let cfm = 1.0 / (j.damping * dt);
@@ -278,11 +279,7 @@ impl Solver {
                         jc.lin_k_inv[k] = if eff > 1e-18 { 1.0 / eff } else { 0.0 };
                     }
                     // 3 angular rows lock relative orientation to rel_quat0.
-                    let mut q_err = ba.quat.mul(j.rel_quat0).conj().mul(bb.quat);
-                    if q_err.w < 0.0 {
-                        q_err = crate::math::Quat::new(-q_err.w, -q_err.x, -q_err.y, -q_err.z);
-                    }
-                    let e_rot = ba.quat.mul(j.rel_quat0).rotate(Vec3::new(q_err.x, q_err.y, q_err.z) * 2.0);
+                    let e_rot = turned_wrong(ba, bb, j);
                     jc.ang_count = 3;
                     for (k, dir) in [Vec3::X, Vec3::Y, Vec3::Z].iter().enumerate() {
                         jc.ang_dirs[k] = *dir;
@@ -310,6 +307,15 @@ impl Solver {
                                 }
                             }
                         }
+                    }
+                }
+                JointKind::Weld => {
+                    let (wrong, eff) = (turned_wrong(ba, bb, j), |dir| pure_ang_term(ba, dir) + pure_ang_term(bb, dir));
+                    (jc.lin_count, jc.ang_count) = (3, 3);
+                    for (k, dir) in [Vec3::X, Vec3::Y, Vec3::Z].into_iter().enumerate() {
+                        let push = inv_m_sum + angular_term(ba, ra, dir) + angular_term(bb, rb, dir);
+                        (jc.lin_dirs[k], jc.lin_err[k], jc.lin_k_inv[k]) = (dir, d.dot(dir), if push > 1e-18 { 1.0 / push } else { 0.0 });
+                        (jc.ang_dirs[k], jc.ang_err[k], jc.ang_k_inv[k]) = (dir, wrong.dot(dir), if eff(dir) > 1e-18 { 1.0 / eff(dir) } else { 0.0 });
                     }
                 }
             }
@@ -525,7 +531,7 @@ impl Solver {
                 }
                 if jc.limit_sign != 0.0 && jc.limit_j != 0.0 {
                     match jc.kind {
-                        JointKind::Hinge => apply_ang_impulse(bodies, jc.a, jc.b, jc.axis * jc.limit_j),
+                        JointKind::Hinge | JointKind::Weld => apply_ang_impulse(bodies, jc.a, jc.b, jc.axis * jc.limit_j),
                         JointKind::Slide => apply_impulse(bodies, jc.a, jc.b, jc.ra, jc.rb, jc.axis * jc.limit_j),
                     }
                 }
@@ -555,19 +561,19 @@ impl Solver {
                 }
                 if jc.damp_cfm > 0.0 {
                     let vn = match jc.kind {
-                        JointKind::Hinge => (bodies[jc.b].omega - bodies[jc.a].omega).dot(jc.axis),
+                        JointKind::Hinge | JointKind::Weld => (bodies[jc.b].omega - bodies[jc.a].omega).dot(jc.axis),
                         JointKind::Slide => rel_vel(&bodies[jc.a], &bodies[jc.b], jc.ra, jc.rb).dot(jc.axis),
                     };
                     let dj = -(vn + jc.damp_cfm * jc.damp_j) * jc.damp_k_inv;
                     jc.damp_j += dj;
                     match jc.kind {
-                        JointKind::Hinge => apply_ang_impulse(bodies, jc.a, jc.b, jc.axis * dj),
+                        JointKind::Hinge | JointKind::Weld => apply_ang_impulse(bodies, jc.a, jc.b, jc.axis * dj),
                         JointKind::Slide => apply_impulse(bodies, jc.a, jc.b, jc.ra, jc.rb, jc.axis * dj),
                     }
                 }
                 if jc.limit_sign != 0.0 {
                     let (new_j, old_j) = match jc.kind {
-                        JointKind::Hinge => {
+                        JointKind::Hinge | JointKind::Weld => {
                             let wn = (bodies[jc.b].omega - bodies[jc.a].omega).dot(jc.axis);
                             let try_j = jc.limit_j - wn * jc.limit_k_inv;
                             let clamped = if jc.limit_sign > 0.0 { try_j.max(0.0) } else { try_j.min(0.0) };
@@ -583,7 +589,7 @@ impl Solver {
                     let dj = new_j - old_j;
                     jc.limit_j = new_j;
                     match jc.kind {
-                        JointKind::Hinge => apply_ang_impulse(bodies, jc.a, jc.b, jc.axis * dj),
+                        JointKind::Hinge | JointKind::Weld => apply_ang_impulse(bodies, jc.a, jc.b, jc.axis * dj),
                         JointKind::Slide => apply_impulse(bodies, jc.a, jc.b, jc.ra, jc.rb, jc.axis * dj),
                     }
                 }
@@ -758,7 +764,7 @@ impl Solver {
                 }
                 if jc.limit_sign != 0.0 && jc.limit_err > 0.0 {
                     match jc.kind {
-                        JointKind::Hinge => {
+                        JointKind::Hinge | JointKind::Weld => {
                             let dw = (self.pseudo_w[jc.b] - self.pseudo_w[jc.a]).dot(jc.axis) * dt;
                             let rem = jc.limit_err - jc.limit_sign * dw;
                             if rem > 0.0 {
@@ -854,6 +860,16 @@ impl Solver {
             }
         }
     }
+}
+
+/// How `b` is turned wrong against `a`, seen from how they were put together: an axis times the angle.
+fn turned_wrong(a: &Body, b: &Body, joint: &Joint) -> Vec3 {
+    let meant = a.quat.mul(joint.rel_quat0);
+    let mut wrong = meant.conj().mul(b.quat);
+    if wrong.w < 0.0 {
+        wrong = crate::math::Quat::new(-wrong.w, -wrong.x, -wrong.y, -wrong.z);
+    }
+    meant.rotate(Vec3::new(wrong.x, wrong.y, wrong.z) * 2.0)
 }
 
 #[inline]

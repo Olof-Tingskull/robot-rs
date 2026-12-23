@@ -1,0 +1,22 @@
+# The arm that is drawn to be built, with the hand on it: the fingers, strings and motors of `hand3.toml` where the drawing has its hand
+# (fingertips 30 cm under the wrist). The ball that holds what it touches is gone.
+
+like = "robot/config/arm_real.toml"
+fingers = "robot/config/hand3.toml"
+fingers_at = [2.4, 2.1, 0.5505]     # DRAWN: the middle of the palm's upper edge, 108 mm under the wrist
+
+[arm]
+pushes = 3.0                    # GUESS: a joint that hangs behind is pushed harder, for as long as it does (a second)
+
+[[body]]
+name = "hand"                   # the bracket 0.24 and the hand 0.89 (DRAWN), without the fingers' 0.13, which have their own
+kind = "carrier"
+pos = [2.4, 2.1, 0.5345]
+mass = 1.00
+inertia = 0.004
+gravity_scale = 1.0
+
+[[body]]
+name = "stem"
+half_height = 0.020
+pos = [2.4, 2.1, 0.6]

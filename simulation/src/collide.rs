@@ -66,6 +66,13 @@ impl Manifold {
 
 /// Detects contacts between bodies `a` and `b`. Returns `None` if separated.
 pub fn collide(id_a: BodyId, a: &Body, id_b: BodyId, b: &Body) -> Option<Manifold> {
+    // Well inside a flat top is as on a floor, and the floor's sums are the most exact.
+    if let Some(floor) = top_under(a, b) {
+        return collide(id_a, &floor, id_b, b);
+    }
+    if let Some(floor) = top_under(b, a) {
+        return collide(id_a, a, id_b, &floor);
+    }
     let mut m = Manifold::new(id_a, id_b);
     let hit = match (a.shape, b.shape) {
         (Shape::Point, _) | (_, Shape::Point) => false,
@@ -152,10 +159,33 @@ pub fn collide(id_a: BodyId, a: &Body, id_b: BodyId, b: &Body) -> Option<Manifol
             m.flip_normal();
             h
         }
+        (Shape::Cylinder { .. }, Shape::Cylinder { .. }) => {
+            let (za, zb) = (a.rot.z, b.rot.z);
+            flat_on_flat(a, za, b, zb, &mut m).unwrap_or_else(|| convex_gjk(a, b, &mut m))
+        }
         // Remaining curved convex pairs: exact 3D GJK + EPA.
         _ => convex_gjk(a, b, &mut m),
     };
     if hit && m.count > 0 { Some(m) } else { None }
+}
+
+/// The top of a table as if it had no edges, if all of the other thing is over it.
+fn top_under(table: &Body, thing: &Body) -> Option<Body> {
+    let far = match table.shape {
+        Shape::Box { .. } | Shape::Cylinder { .. } if !matches!(thing.shape, Shape::Plane { .. } | Shape::Point) => thing.shape.bounding_radius(),
+        _ => return None,
+    };
+    let at = table.rot.mul_transpose_vec(thing.pos - table.pos);
+    let (high, is_inside) = match table.shape {
+        Shape::Box { half } => (half.z, at.x.abs() + far < half.x && at.y.abs() + far < half.y),
+        Shape::Cylinder { radius, half_height } => (half_height, at.x.hypot(at.y) + far < radius),
+        _ => return None,
+    };
+    if !is_inside || at.z.abs() <= high {
+        return None;
+    }
+    let normal = table.rot.z * at.z.signum();
+    Some(Body::plane(normal, normal.dot(table.pos) + high, table.material))
 }
 
 /// Plane (A) vs Sphere (B). Plane normal points outward from half-space (from A into B).
@@ -902,6 +932,14 @@ fn box_cylinder(
         return false;
     };
     let n = hit.normal; // points from box -> cylinder
+    // A small box on a wide round top: the rim is then nowhere on the box.
+    if radius > half.len() && cyl_body.rot.z.dot(n).abs() > 0.99 {
+        if let Some(face) = (0..3).map(|k| box_body.rot.col(k)).find(|way| way.dot(n).abs() > 0.99) {
+            if let Some(hit) = flat_on_flat(box_body, face, cyl_body, cyl_body.rot.z, out) {
+                return hit;
+            }
+        }
+    }
     let cyl_axis = cyl_body.rot.z;
     let align = cyl_axis.dot(n);
 
@@ -991,6 +1029,83 @@ fn box_cylinder(
         feature_id: 2900,
     });
     true
+}
+
+/// Flat against flat, where at least one of the two is round: a plate on a plate, a book on a round table. `way_a`, `way_b`: the
+/// ways their flat faces look. `None`: they do not lie flat on each other, and somebody else has to say.
+fn flat_on_flat(a: &Body, way_a: Vec3, b: &Body, way_b: Vec3, out: &mut Manifold) -> Option<bool> {
+    const ROUND: usize = 12;
+    if way_a.dot(way_b).abs() < 0.99 {
+        return None;
+    }
+    let between = b.pos - a.pos;
+    let n = if way_a.dot(between) >= 0.0 { way_a } else { -way_a };
+    let back = if way_b.dot(n) >= 0.0 { -way_b } else { way_b };
+    let (face_a, face_b) = (face(a, n), face(b, back));
+    let middle = |face: &[Vec3]| face.iter().fold(Vec3::ZERO, |sum, p| sum + *p) * (1.0 / face.len() as Real);
+    let (top, bottom) = (middle(&face_a), middle(&face_b));
+    let deep = (top - bottom).dot(n);
+    // Side by side, or too far into each other for it to be the faces that meet.
+    let aside = (between - n * between.dot(n)).len();
+    let across = |face: &[Vec3], middle: Vec3| (face[0] - middle).len();
+    if deep > 0.25 * (across(&face_a, top) + across(&face_b, bottom) - aside).max(0.0) {
+        return None;
+    }
+    if deep < -2e-3 {
+        return Some(false);
+    }
+
+    // What of A's face lies on B's.
+    let mut lies = face_a;
+    for k in 0..face_b.len() {
+        let (p, q) = (face_b[k], face_b[(k + 1) % face_b.len()]);
+        let mut inward = n.cross(q - p);
+        if inward.dot(bottom - p) < 0.0 {
+            inward = -inward;
+        }
+        let inside = |v: Vec3| inward.dot(v - p);
+        let mut left = Vec::with_capacity(lies.len() + 1);
+        for i in 0..lies.len() {
+            let (v, w) = (lies[i], lies[(i + 1) % lies.len()]);
+            let (iv, iw) = (inside(v), inside(w));
+            if iv >= 0.0 {
+                left.push(v);
+            }
+            if iv * iw < 0.0 {
+                left.push(v + (w - v) * (iv / (iv - iw)));
+            }
+        }
+        lies = left;
+    }
+    let touching: Vec<(Vec3, Real, u32)> = lies.iter().enumerate().filter_map(|(k, v)| {
+        let deep = (*v - bottom).dot(-back) / n.dot(-back);
+        (deep >= -1e-4).then(|| (*v - n * (0.5 * deep.max(0.0)), deep.max(0.0), 3100 + k as u32))
+    }).collect();
+    match touching.len() {
+        0 => {}
+        1..=4 => touching.iter().for_each(|&(point, penetration, feature_id)| out.push(ContactPoint { point, normal: n, penetration, feature_id })),
+        _ => reduce_to_four(&touching, n, out),
+    }
+    return Some(!touching.is_empty());
+
+    /// The corners of the face that looks that way; a round one is told as many corners.
+    fn face(body: &Body, way: Vec3) -> Vec<Vec3> {
+        match body.shape {
+            Shape::Cylinder { radius, half_height } => {
+                let (u, v) = (body.rot.x * radius, body.rot.y * radius);
+                let turn = |k: usize| (core::f64::consts::TAU * k as Real / ROUND as Real).sin_cos();
+                (0..ROUND).map(|k| body.pos + way * half_height + u * turn(k).1 + v * turn(k).0).collect()
+            }
+            Shape::Box { half } => {
+                let k = (0..3).max_by(|i, j| body.rot.col(*i).dot(way).abs().total_cmp(&body.rot.col(*j).dot(way).abs())).unwrap_or(2);
+                let (i, j) = ((k + 1) % 3, (k + 2) % 3);
+                let (u, v) = (body.rot.col(i) * half.get(i), body.rot.col(j) * half.get(j));
+                let middle = body.pos + way * half.get(k);
+                [(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)].map(|(x, y)| middle + u * x + v * y).to_vec()
+            }
+            _ => Vec::new(),
+        }
+    }
 }
 
 /// General convex-convex fallback via 3D GJK + EPA.

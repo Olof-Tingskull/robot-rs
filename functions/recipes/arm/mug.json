@@ -1,0 +1,7 @@
+[
+  ["open", {"door": "over_sink_left"}],
+  ["take", {"thing": "mug_1"}],
+  ["put", {"place": "over_sink/1", "across": 0.25}],
+  ["shut", {"door": "over_sink_left"}],
+  ["rest", {}]
+]

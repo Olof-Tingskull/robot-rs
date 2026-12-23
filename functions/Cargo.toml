@@ -1,0 +1,19 @@
+[package]
+name = "functions"
+version = "0.1.0"
+edition = "2024"
+description = "What the robot can do: functions that call functions, and at the bottom the orders of a living world"
+
+[dependencies]
+runner = { path = "../runner" }
+scripts = { path = "../scripts" }
+math = { path = "../math" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
+toml = "0.8"
+rquickjs = { version = "0.15", features = ["loader"] }   # runs the functions
+oxc_allocator = "=0.152.0"                               # these read TypeScript
+oxc_ast = "=0.152.0"
+oxc_ast_visit = "=0.152.0"
+oxc_parser = "=0.152.0"
+oxc_span = "=0.152.0"

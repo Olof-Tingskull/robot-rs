@@ -1,0 +1,17 @@
+# milk carton: take it from the side, move it, put it down.
+
+seconds = 8.0
+gravity = [0.0, 0.0, -9.81]
+on = "table"
+
+[task]
+take = "milk_carton"
+from = "side"
+move = [0.0, 0.12, 0.0]
+
+[[add]]
+part = "runner/parts/things/milk_carton.toml"
+
+[robot]                         # where the robot stands; what it is made of is said by the systems
+at = [-0.1645, 0.067, 0.1]
+axis_angle_deg = [1.0, 0.0, 0.0, -90.0]

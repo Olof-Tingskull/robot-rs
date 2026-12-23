@@ -1,0 +1,12 @@
+# How well an errand was done. All GUESS.
+
+upright_deg = 8.0               # what was put somewhere leans no more than this
+still_mm = 1.0                  # moving less than this in the last 0.3 seconds: at rest
+shut_deg = 2.0                  # a door stands open no more than this,
+shut_mm = 6.0                   # or a drawer
+under_mm = 15.0                 # a thing stands on its place: its bottom no further from the place's bottom, or from what it stands on
+moved_mm = 10.0                 # another thing moved more than this
+fallen_deg = 20.0               # or tipped more than this
+touch_n = 0.5                   # touching with less than this does not count
+knock_m_s = 0.12                # what it carries meets nothing faster than this: a cup set down by a person comes at about 0.1
+press_n = 60.0                  # and is pressed against nothing harder than this, two pictures in a row: twice what the pot weighs

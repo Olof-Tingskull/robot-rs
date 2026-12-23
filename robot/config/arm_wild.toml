@@ -1,0 +1,7 @@
+# The whole robot let off its lead, for fun: the same hand, weights and motors, but the arm moves faster than is wise beside people.
+# It is still within what the arm's motors do.
+
+like = "robot/config/arm_hand.toml"
+
+[arm]
+haste = 2.5                     # GUESS

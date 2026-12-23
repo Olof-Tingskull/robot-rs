@@ -1,0 +1,12 @@
+[
+  ["measure",{}],
+  ["flat_hand",{}],
+  ["draw_to_edge",{}],
+  ["thumb_past_edge",{}],
+  ["thumb_under",{"fingers":40}],
+  ["lift",{}],
+  ["carry",{}],
+  ["put_down",{}],
+  ["thumb_out",{}],
+  ["leave",{}]
+]

@@ -1,0 +1,8 @@
+[
+  ["take", {"thing": "pot", "from": "above"}],
+  ["put", {"place": "sink/inside", "across": 0.9}],
+  ["wait", {"seconds": 2}],
+  ["take", {"thing": "pot", "from": "above"}],
+  ["put", {"place": "cooker/top", "across": 0.33, "deep": 0.5}],
+  ["rest", {}]
+]

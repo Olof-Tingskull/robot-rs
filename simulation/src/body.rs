@@ -228,9 +228,27 @@ pub struct Body {
     /// Collision filtering bitmask (bodies collide if `(a.group & b.mask) != 0 && (b.group & a.mask) != 0`).
     pub group: u32,
     pub mask: u32,
+    /// A shape that is part of another body (a drawer's side, a door's handle): where it sits on it. It goes along, and all that
+    /// presses on it presses on the other.
+    pub part_of: Option<(BodyId, Vec3, Quat)>,
 }
 
 impl Body {
+    /// Makes this shape a part of another body, where it is now.
+    pub fn fasten(&mut self, id: BodyId, to: &Body) {
+        let back = to.quat.conj();
+        self.part_of = Some((id, back.rotate(self.pos - to.pos), back.mul(self.quat).normalized()));
+    }
+
+    /// Any shape, standing still.
+    pub fn still(shape: Shape, pos: Vec3, quat: Quat, material: Material) -> Self {
+        let mut b = Self::new_static(shape, material);
+        b.pos = pos;
+        b.quat = quat.normalized();
+        b.sync_inertia();
+        b
+    }
+
     /// Creates a static, non-colliding world anchor point (for cables, ropes, and springs).
     pub fn anchor(pos: Vec3) -> Self {
         let mut b = Self::new_static(Shape::Point, Material::default());
@@ -424,6 +442,7 @@ impl Body {
             angular_damping: 0.0,
             group: 1,
             mask: u32::MAX,
+            part_of: None,
         }
     }
 
@@ -454,6 +473,7 @@ impl Body {
             angular_damping: 0.0,
             group: 1,
             mask: u32::MAX,
+            part_of: None,
         }
     }
 

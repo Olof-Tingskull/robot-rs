@@ -1,0 +1,16 @@
+# evening
+
+seconds = 2.0
+gravity = [0.0, 0.0, -9.81]
+on = "floor"
+
+[[add]]
+part = "runner/parts/kitchen/things.toml"
+
+[robot]
+systems = "arm_real"
+
+[errand]
+words = "Tidy the whole kitchen: the blue mug, the two plates, the milk, and what is on the table to clear."
+put = [["mug_1", "over_sink/1"], ["plate_2", "over_counter/1"], ["plate_1", "plate_2"], ["milk", "fridge/2"], ["spoon", "drawer_top/inside"], ["mug_2", "sink/inside"]]
+shut = ["over_sink_left", "over_counter_door", "fridge_door", "drawer_top"]

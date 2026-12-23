@@ -69,6 +69,8 @@ pub struct BodySpec {
     pub shift_y_sign: Real,
     pub stretch_y_min: bool,
     pub color: String,
+    /// The body this shape is a part of.
+    pub part_of: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -151,6 +153,8 @@ pub struct TendonRuntime {
     pub name: String,
     pub tendon: Tendon,
     pub full_travel: Real,
+    /// The hardest its motor can pull (N), also when it is told to pull less.
+    pub strongest: Real,
 }
 
 #[derive(Clone, Debug)]
@@ -288,6 +292,7 @@ struct RawBody {
     shift_y_sign: Option<Real>,
     stretch_y_min: Option<bool>,
     color: Option<String>,
+    part_of: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -510,6 +515,7 @@ impl ModelSpec {
                 shift_y_sign: rb.shift_y_sign.unwrap_or(0.0),
                 stretch_y_min: rb.stretch_y_min.unwrap_or(false),
                 color: rb.color.unwrap_or_else(|| "#60a5fa".into()),
+                part_of: rb.part_of,
             });
         }
 
@@ -518,6 +524,7 @@ impl ModelSpec {
             let kind = match rj.kind.as_deref().unwrap_or("hinge") {
                 "hinge" => JointKind::Hinge,
                 "slide" => JointKind::Slide,
+                "weld" => JointKind::Weld,
                 other => return Err(format!("joint '{}': unknown kind '{other}'", rj.name)),
             };
             let spring_ref = rj
@@ -673,9 +680,13 @@ impl ModelSpec {
                 BodyKind::Anchor => Body::anchor(pos),
                 BodyKind::Carrier => Body::carrier(pos, quat, bs.mass, bs.inertia),
                 BodyKind::Static => match shape {
-                    Shape::Plane { normal, offset } => Body::plane(normal, offset, mat),
+                    // The floor goes along with the room it is in.
+                    Shape::Plane { normal, offset } => {
+                        let normal = to_world_dir(normal);
+                        Body::plane(normal, offset + normal.dot(root_pos), mat)
+                    }
                     Shape::Box { half } => Body::static_box(half, pos, quat, mat),
-                    _ => return Err(format!("body '{}': unsupported static shape {:?}", bs.name, shape)),
+                    _ => Body::still(shape, pos, quat, mat),
                 },
                 BodyKind::Dynamic => match shape {
                     Shape::Sphere { radius } => {
@@ -712,6 +723,11 @@ impl ModelSpec {
             body.vel = rq.rotate(bs.vel);
             body.omega = rq.rotate(bs.omega);
 
+            if let Some(whole) = &bs.part_of {
+                let whole = *body_map.get(whole).ok_or_else(|| format!("body '{}': no body '{whole}' before it", bs.name))?;
+                body.is_static = true; // it does not move by itself
+                body.fasten(whole, &world.bodies[whole]);
+            }
             let id = world.add_body(body);
             if bs.kind != BodyKind::Carrier && bs.kind != BodyKind::Anchor {
                 colliding_body_ids.push(id);
@@ -738,6 +754,7 @@ impl ModelSpec {
             let mut j = match js.kind {
                 JointKind::Hinge => Joint::hinge(&world.bodies, a, b, anchor, axis, js.limits),
                 JointKind::Slide => Joint::slide(&world.bodies, a, b, anchor, axis, js.limits),
+                JointKind::Weld => Joint::weld(&world.bodies, a, b, anchor),
             };
             j.stiffness = js.stiffness;
             j.spring_ref = js.spring_ref;
@@ -765,6 +782,7 @@ impl ModelSpec {
                 name: ts.name.clone(),
                 tendon: t,
                 full_travel,
+                strongest: ts.max_force,
             });
         }
 

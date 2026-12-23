@@ -67,7 +67,7 @@ impl World {
         // 0a. Apply joint return springs and motor torques/forces.
         //     Joint viscous damping is applied **implicitly** below so even tiny 7 g
         //     fingertips (I ~ 1e-6 kg·m^2) remain unconditionally stable for any damping value!
-        for j in &mut self.joints {
+        for j in self.joints.iter_mut().filter(|j| !j.off) {
             let (pos, vel, axis) = j.measure(&self.bodies);
             j.position = pos;
             j.velocity = vel;
@@ -88,6 +88,7 @@ impl World {
                     self.bodies[j.a].apply_force_at_point(-f, pa);
                     self.bodies[j.b].apply_force_at_point(f, pb);
                 }
+                JointKind::Weld => {}
             }
         }
 
@@ -170,18 +171,11 @@ impl World {
             for j in (i + 1)..n {
                 let a = &self.bodies[i];
                 let b = &self.bodies[j];
-                if a.is_static && b.is_static {
+                let (whole_a, whole_b) = (a.part_of.map_or(i, |(id, ..)| id), b.part_of.map_or(j, |(id, ..)| id));
+                if whole_a == whole_b || self.bodies[whole_a].is_static && self.bodies[whole_b].is_static {
                     continue;
                 }
                 if (a.group & b.mask) == 0 || (b.group & a.mask) == 0 {
-                    continue;
-                }
-                if !self.joints.is_empty()
-                    && self.joints.iter().any(|jt| {
-                        !jt.collide_connected
-                            && ((jt.a == i && jt.b == j) || (jt.a == j && jt.b == i))
-                    })
-                {
                     continue;
                 }
                 let rj = b.shape.bounding_radius();
@@ -194,7 +188,20 @@ impl World {
                         continue;
                     }
                 }
-                if let Some(m) = collide(i, a, j, b) {
+                // Last, since there may be many joints.
+                let joined = |jt: &Joint| (jt.a == whole_a && jt.b == whole_b) || (jt.a == whole_b && jt.b == whole_a);
+                if self.joints.iter().any(|jt| !jt.collide_connected && !jt.off && joined(jt)) {
+                    continue;
+                }
+                if let Some(mut m) = collide(i, a, j, b) {
+                    if (whole_a, whole_b) != (i, j) {
+                        // It is the whole bodies that press on each other, each part of them with touches of its own.
+                        (m.a, m.b) = (whole_a, whole_b);
+                        let part = ((i * 4099 + j) as u32).wrapping_mul(65_537);
+                        for point in &mut m.points[..m.count] {
+                            point.feature_id = point.feature_id.wrapping_add(part);
+                        }
+                    }
                     self.manifolds.push(m);
                 }
             }
@@ -219,6 +226,7 @@ impl World {
             b.quat = b.quat.integrate(b.omega, dt);
             b.sync_inertia();
         }
+        self.carry_parts();
 
         // Update joint readouts after integration.
         for j in &mut self.joints {
@@ -228,6 +236,19 @@ impl World {
         }
 
         self.time += dt;
+    }
+
+    /// Puts every shape that is part of a body where that body is now.
+    pub fn carry_parts(&mut self) {
+        for id in 0..self.bodies.len() {
+            if let Some((whole, at, turn)) = self.bodies[id].part_of {
+                let whole = self.bodies[whole];
+                let part = &mut self.bodies[id];
+                part.pos = whole.pos + whole.quat.rotate(at);
+                part.quat = whole.quat.mul(turn).normalized();
+                part.rot = part.quat.to_mat3();
+            }
+        }
     }
 
     /// Total normal force magnitude acting between bodies `a` and `b` in the last step (N).

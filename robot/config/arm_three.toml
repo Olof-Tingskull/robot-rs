@@ -1,0 +1,55 @@
+# The same arm, hung in three ropes instead of eight. Three ropes say where the box is, but not how it leans and turns: that is left to its
+# weight, so it swings. Every number is GUESS.
+#
+# The hooks were found by search among places a decimetre or more apart: these three hold the box between them, and go clear of the
+# cupboards, at the most of the places where the arm of eight ropes hung at its work.
+
+# They are fastened near each other on top of the box: the wider apart, the more it leans when the ropes pull unevenly.
+
+like = "robot/config/arm.toml"  # all but the ropes
+
+[arm]
+most_n = 400.0                  # three ropes carry what eight did
+haste = 0.5                      # share of the speed its motors and winches could manage
+makes_up = 0.3                  # how fast the arm makes up for the box being off (a second): in few ropes that sets it swinging
+behind_m = 0.12                 # it waits when the hand is this far behind
+calms_s = 20.0                   # and gives up if it has not come to rest so long after its way should have ended
+
+[[body]]
+name = "hook_1"
+kind = "anchor"
+pos = [0.6, 1.6, 2.47]
+
+[[cable]]
+name = "rope_1"
+a = "hook_1"
+b = "body"
+local_b = [-0.058, -0.016, 0.15]
+rest_length = 1.0
+elastic = { stiffness = 17000.0, damping = 20.0 }
+
+[[body]]
+name = "hook_2"
+kind = "anchor"
+pos = [1.2, 3.15, 2.47]
+
+[[cable]]
+name = "rope_2"
+a = "hook_2"
+b = "body"
+local_b = [-0.016, 0.058, 0.15]
+rest_length = 1.0
+elastic = { stiffness = 17000.0, damping = 20.0 }
+
+[[body]]
+name = "hook_3"
+kind = "anchor"
+pos = [3.6, 1.1, 2.47]
+
+[[cable]]
+name = "rope_3"
+a = "hook_3"
+b = "body"
+local_b = [0.049, -0.034, 0.15]
+rest_length = 1.0
+elastic = { stiffness = 17000.0, damping = 20.0 }

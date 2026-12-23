@@ -1,0 +1,9 @@
+[
+  ["open", {"door": "over_counter_door", "share": 0.7}],
+  ["take", {"thing": "plate_2"}],
+  ["put", {"place": "over_counter/1", "across": 1}],
+  ["take", {"thing": "plate_1"}],
+  ["put", {"on": "plate_2"}],
+  ["shut", {"door": "over_counter_door"}],
+  ["rest", {}]
+]

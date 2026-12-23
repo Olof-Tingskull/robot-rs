@@ -1,0 +1,7 @@
+[
+  ["open", {"door": "fridge_door"}],
+  ["take", {"thing": "milk"}],
+  ["put", {"place": "fridge/2", "deep": 0.35}],
+  ["shut", {"door": "fridge_door"}],
+  ["rest", {}]
+]

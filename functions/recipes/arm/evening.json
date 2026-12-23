@@ -1,0 +1,23 @@
+[
+  ["open", {"door": "fridge_door"}],
+  ["take", {"thing": "milk"}],
+  ["put", {"place": "fridge/2", "deep": 0.35}],
+  ["shut", {"door": "fridge_door"}],
+  ["open", {"door": "over_sink_left"}],
+  ["take", {"thing": "mug_1"}],
+  ["put", {"place": "over_sink/1", "across": 0.25}],
+  ["shut", {"door": "over_sink_left"}],
+  ["open", {"door": "over_counter_door", "share": 0.7}],
+  ["take", {"thing": "plate_2"}],
+  ["put", {"place": "over_counter/1", "across": 1}],
+  ["take", {"thing": "plate_1"}],
+  ["put", {"on": "plate_2"}],
+  ["shut", {"door": "over_counter_door"}],
+  ["open", {"door": "drawer_top"}],
+  ["take", {"thing": "spoon", "from": "above"}],
+  ["put", {"place": "drawer_top/inside", "deep": 0.2}],
+  ["shut", {"door": "drawer_top"}],
+  ["take", {"thing": "mug_2", "from": "above"}],
+  ["put", {"place": "sink/inside", "across": 1}],
+  ["rest", {}]
+]

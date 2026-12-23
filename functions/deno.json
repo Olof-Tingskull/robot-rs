@@ -1,0 +1,3 @@
+{
+  "compilerOptions": { "lib": ["esnext"], "types": ["./robot.d.ts"], "strict": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true }
+}

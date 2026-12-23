@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["math", "simulation", "robot", "runner"]
+members = ["math", "simulation", "robot", "runner", "functions", "scripts", "harness"]
 
 [profile.release]
 opt-level = 3

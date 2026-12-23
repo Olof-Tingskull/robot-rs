@@ -1,0 +1,12 @@
+[
+  ["flat_hand",{}],
+  ["draw_along",{"aside":0.02,"out":0.02,"rise":0.15}],
+  ["open_along",{}],
+  ["come_down_along",{"tip":0.0015}],
+  ["squeeze",{"at_most":4}],
+  ["lift",{}],
+  ["carry",{}],
+  ["put_down",{}],
+  ["let_go",{}],
+  ["leave",{}]
+]

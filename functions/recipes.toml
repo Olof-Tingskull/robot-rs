@@ -1,0 +1,21 @@
+# How each thing is taken: a list of calls (the functions in `library`), and the numbers it needs of its own.
+# A thing without a line here is taken the ordinary way with no numbers of its own: that is the goal for all of them.
+
+[ways]
+above = ["open_to", "come_down", "lean_against", "squeeze", "lift", "carry", "put_down", "let_go", "leave"]
+side = ["open_wide", "come_in", "lean_against", "wrap", "lift", "carry", "put_down", "let_go", "draw_back"]
+
+[things]        # lengths in metres, angles in degrees, forces in newtons. All SIM: found by trying, and only what cannot be left out
+stock_cube = { "come_down.high" = 0.0025 }
+cork_on_its_side = { "come_down.high" = 0.0028, "open_to.wall" = false }
+carrot = { "come_down.high" = 0.0035, "open_to.swing" = 5, "open_to.room" = 0.006, "squeeze.newtons" = 3, "let_go.seconds" = 0.3 }
+jar_lid = { "come_down.high" = 0.0022, "open_to.room" = 0.018, "squeeze.newtons" = 3 }
+paper_towel_roll = { "open_to.room" = 0.006 }
+tape_roll_on_its_edge = { "come_down.high" = 0.0167, "squeeze.newtons" = 3 }
+tuna_can = { "come_down.high" = 0.0061, "open_to.swing" = 10, "open_to.room" = 0.018, "come_down.along" = -0.006 }
+bun = { "come_down.along" = -0.006 }
+gherkin = { "open_to.room" = 0.018, "squeeze.lean" = 0.3, "let_go.seconds" = 0.3 }
+macaron = { "come_down.high" = 0.0039 }
+sweet_potato = { "come_down.along" = -0.006 }
+cereal_box = { "wrap.tips" = 0.02, "come_in.up" = 0.03, "open_wide.swing" = 0 }
+salt_shaker = { "wrap.tips" = 1, "wrap.settle" = 0.15, "open_wide.swing" = 15 }

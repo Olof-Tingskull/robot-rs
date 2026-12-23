@@ -1,5 +1,5 @@
-use runner::reading::{Saved, benchmarks, story};
 use runner::{Runner, Scene, Systems, record};
+use scripts::{Saved, benchmarks, story};
 
 fn runner(scene: &str, systems: &str) -> Runner {
     Runner::new(&Scene::load(scene).unwrap(), &Systems::load(systems).unwrap()).unwrap()
@@ -12,12 +12,12 @@ fn run(runner: &mut Runner) {
 }
 
 fn height(r: &Runner, body: &str) -> f64 {
-    r.world.body_state(r.bodies[body]).pos.z
+    r.state.world.body_state(r.state.bodies[body]).pos.z
 }
 
 #[test]
 fn without_systems_nothing_moves() {
-    let mut r = runner("first_steps/tower", "none");
+    let mut r = runner("physics/tower", "none");
     let before = height(&r, "ball");
     run(&mut r);
     assert_eq!(height(&r, "ball"), before);
@@ -25,7 +25,7 @@ fn without_systems_nothing_moves() {
 
 #[test]
 fn with_physics_the_ball_falls_and_knocks_the_tower_over() {
-    let mut r = runner("first_steps/tower", "physics");
+    let mut r = runner("physics/tower", "physics");
     run(&mut r);
     assert!(height(&r, "ball") < 0.05);
     assert!(height(&r, "box_3") < 0.15, "box_3 is at {}", height(&r, "box_3"));
@@ -33,24 +33,24 @@ fn with_physics_the_ball_falls_and_knocks_the_tower_over() {
 
 #[test]
 fn parts_go_where_they_are_put_and_the_door_stays_on_its_hinge() {
-    let mut r = runner("first_steps/tower", "physics");
+    let mut r = runner("physics/tower", "physics");
     let hinge = |r: &Runner| {
-        let d = r.world.body_state(r.bodies["door"]);
+        let d = r.state.world.body_state(r.state.bodies["door"]);
         d.pos + d.quat.rotate(sim_rs::Vec3::new(0.0, -0.11, 0.0))
     };
     let before = hinge(&r);
     assert!((before.x - 0.3).abs() < 1e-9 && (before.y + 0.11).abs() < 1e-9);
     run(&mut r);
     assert!((hinge(&r) - before).len() < 0.002);
-    assert!(r.world.body_state(r.bodies["door"]).quat.z.abs() > 0.02, "something should have hit the door");
+    assert!(r.state.world.body_state(r.state.bodies["door"]).quat.z.abs() > 0.02, "something should have hit the door");
 }
 
 #[test]
 fn the_same_setup_goes_the_same_way() {
-    let (mut a, mut b) = (runner("first_steps/tower", "physics"), runner("first_steps/tower", "physics"));
+    let (mut a, mut b) = (runner("physics/tower", "physics"), runner("physics/tower", "physics"));
     run(&mut a);
     run(&mut b);
-    for (x, y) in a.world.bodies.iter().zip(&b.world.bodies) {
+    for (x, y) in a.state.world.bodies.iter().zip(&b.state.world.bodies) {
         assert_eq!((x.pos.x, x.pos.y, x.pos.z), (y.pos.x, y.pos.y, y.pos.z));
     }
 }
@@ -58,7 +58,7 @@ fn the_same_setup_goes_the_same_way() {
 /// Runs a scene with the robot and says how high the can got and how far it was moved (m).
 fn take(scene: &Scene) -> (f64, f64, f64) {
     let mut r = Runner::new(scene, &Systems::load("robot_instinct").unwrap()).unwrap();
-    let can = |r: &Runner| r.world.body_state(r.bodies["can"]).pos;
+    let can = |r: &Runner| r.state.world.body_state(r.state.bodies["can"]).pos;
     let start = can(&r);
     let mut highest = start.z;
     for _ in 0..r.steps {
@@ -73,9 +73,9 @@ fn take(scene: &Scene) -> (f64, f64, f64) {
 #[test]
 fn the_robot_takes_the_can_where_it_stands() {
     for (dx, dy) in [(0.0, 0.0), (0.10, 0.0), (-0.03, 0.0), (0.0, 0.03), (0.0, 0.06), (0.0, -0.06)] {
-        let mut scene = Scene::load("first_steps/take_can").unwrap();
-        scene.add[1].at[0] += dx;
-        scene.add[1].at[1] += dy;
+        let mut scene = Scene::load("physics/take_can").unwrap();
+        scene.add[0].at[0] += dx;
+        scene.add[0].at[1] += dy;
         let (up, x, y) = take(&scene);
         assert!(up > 0.05, "lifted {up} m");
         assert!(x.hypot(y - 0.12) < 0.008, "put down at {x}, {y}");
@@ -85,16 +85,16 @@ fn the_robot_takes_the_can_where_it_stands() {
 #[test]
 fn what_does_not_fit_together_is_said_at_once() {
     let robot = Systems::load("robot_instinct").unwrap();
-    let mut scene = Scene::load("first_steps/take_can").unwrap();
-    scene.add[2].axis_angle_deg = [0.0; 4];
+    let mut scene = Scene::load("physics/take_can").unwrap();
+    scene.robot.as_mut().unwrap().axis_angle_deg = [0.0; 4];
     assert!(Runner::new(&scene, &robot).is_err(), "the hand is turned the wrong way");
-    assert!(Runner::new(&Scene::load("first_steps/tower").unwrap(), &robot).is_err(), "nothing to do for a robot");
+    assert!(Runner::new(&Scene::load("physics/tower").unwrap(), &robot).is_err(), "nothing to do for a robot");
 }
 
 #[test]
 fn a_run_is_saved_whole_and_two_at_once_do_not_mix() {
     let data = std::env::temp_dir().join(format!("runner-test-{}", std::process::id()));
-    let (scene, systems) = (Scene::load("first_steps/take_can").unwrap(), Systems::load("robot_instinct").unwrap());
+    let (scene, systems) = (Scene::load("physics/take_can").unwrap(), Systems::load("robot_instinct").unwrap());
     let a = record::run_and_save(&scene, &systems, &data).unwrap();
     let b = record::run_and_save(&scene, &systems, &data).unwrap();
     assert_ne!(a, b);
@@ -108,16 +108,42 @@ fn a_run_is_saved_whole_and_two_at_once_do_not_mix() {
     for file in ["about.json", "scene.toml", "systems.toml", "parts/hand3.toml", "parts/can.toml"] {
         assert!(!read(file).is_empty(), "{file}");
     }
+    let about: serde_json::Value = serde_json::from_str(&read("about.json")).unwrap();
+    assert_eq!(about["versions"], serde_json::json!({ "physics": 1, "robot hand3": 1, "brain instinct": 1 }));
+
+    // Another physics has been there since: it gets the next number, and the same one keeps its own.
+    let book = data.join("versions.json");
+    let known = std::fs::read_to_string(&book).unwrap();
+    std::fs::write(&book, known.replace(r#""physics":["#, r#""physics":["another","#)).unwrap();
+    let c = record::run_and_save(&scene, &systems, &data).unwrap();
+    let about: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(c.join("about.json")).unwrap()).unwrap();
+    assert_eq!(about["versions"], serde_json::json!({ "physics": 2, "robot hand3": 1, "brain instinct": 1 }));
     std::fs::remove_dir_all(data).unwrap();
+}
+
+/// A new file in the physics or the robot must count when their versions are told apart.
+#[test]
+fn every_file_of_a_system_counts_in_its_version() {
+    for (folder, files) in [("simulation/src", runner::systems::physics::PHYSICS), ("robot/src", runner::systems::robot::BRAIN)] {
+        for entry in std::fs::read_dir(runner::setup::part_file(folder)).unwrap().flatten() {
+            let name = format!("{folder}/{}", entry.file_name().to_string_lossy());
+            let counts = files.iter().any(|(file, _)| *file == name);
+            assert!(counts || !name.ends_with(".rs") || name.ends_with("main.rs"), "{name} is missing where its system says what it is made of");
+        }
+    }
 }
 
 #[test]
 fn a_folder_of_scenes_gives_all_scenes_in_it() {
-    let all = Scene::names_in("grip");
-    assert_eq!(all.len(), 44);
-    assert!(all.contains(&"grip/from_side/cylinders/can".to_string()));
-    assert_eq!(Scene::names_in("first_steps/tower"), ["first_steps/tower"]);
-    for name in all {
+    let all = Scene::names_in("hand");
+    assert_eq!(all.len(), 49);
+    assert!(all.contains(&"hand/from_side/cylinders/can".to_string()));
+    assert_eq!(Scene::names_in("physics/tower"), ["physics/tower"]);
+    // The whole robot does the hand's scenes once more, and has one of its own.
+    let whole = Scene::names_in("hand_and_arm");
+    assert_eq!(whole.len(), 45);
+    assert!(whole.contains(&"hand_and_arm/rampage".to_string()));
+    for name in all.into_iter().filter(|name| !name.contains("from_edge")) { // the built-in brain takes nothing from the edge
         Runner::new(&Scene::load(&name).unwrap(), &Systems::load("robot_instinct").unwrap()).unwrap();
     }
 }
@@ -132,7 +158,7 @@ fn judged(scene: &str, systems: &str, data: &str) -> (std::path::PathBuf, Option
 
 #[test]
 fn the_benchmark_tags_a_saved_run() {
-    let (run, tag) = judged("grip/from_side/cylinders/can", "robot_instinct", "clean");
+    let (run, tag) = judged("hand/from_side/cylinders/can", "robot_instinct", "clean");
     assert_eq!(tag.as_deref(), Some("clean"));
     assert!(run.join("benchmarks/grip.json").exists());
     let told = story::tell(&Saved::load(&run).unwrap(), 1.0);
@@ -151,6 +177,52 @@ fn the_benchmark_tags_a_saved_run() {
 
 #[test]
 fn a_run_without_a_robot_gets_no_tag() {
-    assert_eq!(judged("first_steps/tower", "physics", "tower").1, None);
-    assert_eq!(judged("grip/from_side/cylinders/can", "physics", "alone").1, None);
+    assert_eq!(judged("physics/tower", "physics", "tower").1, None);
+    assert_eq!(judged("hand/from_side/cylinders/can", "physics", "alone").1, None);
+}
+
+/// Other motors and faults are the run's settings: the systems stay the versions they are.
+#[test]
+fn settings_change_no_version() {
+    let of = |systems: &str| {
+        let runner = Runner::new(&Scene::load("arm/mug").unwrap(), &Systems::load(systems).unwrap()).unwrap();
+        runner.systems.iter().map(|system| system.version()).map(|version| (version.name, version.made_of)).collect::<Vec<_>>()
+    };
+    assert!(of("arm_real") == of("arm_real+lean+rough-2"));
+    let set = runner::systems::motors::settings("arm_real+lean+late+play-2").unwrap();
+    assert_eq!(set, serde_json::json!({ "motors": "lean", "faults": "late + play, lot 2" }));
+}
+
+#[test]
+fn other_motors_are_as_strong_and_as_heavy_as_they_are() {
+    let robot = |name: &str| Systems::load(name).unwrap().robot_text().unwrap().parse::<toml::Table>().unwrap();
+    let of = |robot: &toml::Table, kind: &str, name: &str, key: &str| {
+        robot[kind].as_array().unwrap().iter().find(|one| one["name"].as_str() == Some(name)).unwrap()[key].as_float().unwrap()
+    };
+    let (own, drawn, lean) = (robot("arm_hand"), robot("arm_hand+drawn"), robot("arm_hand+lean+late"));
+    for joint in ["turn", "shoulder", "upper_twist", "elbow", "fore_twist", "wrist_bend", "wrist_side"] {
+        assert_eq!(of(&own, "servo", joint, "max_torque"), of(&drawn, "servo", joint, "max_torque"));
+    }
+    assert_eq!(of(&lean, "servo", "turn", "max_torque"), 17.0);
+    assert!((of(&own, "body", "body", "mass") - of(&lean, "body", "body", "mass") - 0.475).abs() < 1e-9);
+}
+
+#[test]
+fn a_motor_that_dies_lets_go_and_a_word_nobody_knows_is_wrong() {
+    // Told to bend after 12 seconds, when it is dead.
+    let elbow = |name: &str| {
+        let mut live = runner::live::Live::open(&format!("arm/mug@{name}")).unwrap();
+        let posture = |live: &runner::live::Live| runner::systems::arm::posture(&live.runner.state).unwrap().0;
+        live.run(12.1);
+        let hangs = posture(&live);
+        let mut bent = hangs;
+        bent.joints[3] += 0.5;
+        let way = robot::arm::way::Way { every_s: 2.0, postures: vec![hangs, bent] };
+        live.order(runner::live::Order::Follow { way }).unwrap();
+        live.run(4.0);
+        posture(&live).joints[3] - hangs.joints[3]
+    };
+    let (well, dead) = (elbow("arm_real+drawn"), elbow("arm_real+drawn+dead_elbow"));
+    assert!((well - 0.5).abs() < 0.02 && dead.abs() < 0.1, "{well} {dead}");
+    assert!(runner::live::Live::open("arm/mug@arm_real+nonsense").is_err());
 }

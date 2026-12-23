@@ -1,0 +1,18 @@
+# table knife: draw it to the worktop's edge, take it there from below, move it, put it down.
+
+seconds = 8.0
+gravity = [0.0, 0.0, -9.81]
+on = "worktop"
+
+[task]
+take = "table_knife"
+from = "edge"
+move = [0.090, 0.120, 0.0]      # there it sticks out over the edge again, so that the hand can let go of it
+
+[[add]]
+part = "runner/parts/things/table_knife.toml"
+at = [0.005, 0.000, 0.0]
+
+[robot]                         # where the robot stands; what it is made of is said by the systems
+at = [0.15, 0.000, 0.205]
+axis_angle_deg = [0.0, 1.0, 0.0, 90.0]

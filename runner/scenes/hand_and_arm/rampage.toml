@@ -1,0 +1,15 @@
+# Just for fun: the chairs and the table are loose, and the whole robot may do as it likes. Its fingers hold by friction alone.
+
+seconds = 2.0
+gravity = [0.0, 0.0, -9.81]
+on = "floor"
+loose = true
+
+[[add]]
+part = "runner/parts/kitchen/things.toml"
+
+[robot]
+systems = "arm_wild"
+
+[errand]
+words = "Wreck the kitchen: turn the table over, throw the chairs, and sweep the worktop."

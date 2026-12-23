@@ -17,6 +17,8 @@ pub enum JointKind {
     Hinge,
     /// Prismatic rail along `local_axis_a` (drawers, linear actuators).
     Slide,
+    /// Nothing moves: the two are held together as they were.
+    Weld,
 }
 
 /// Joint connecting `body_a` (parent) and `body_b` (child).
@@ -53,6 +55,9 @@ pub struct Joint {
 
     /// Whether directly connected bodies ignore collisions with each other.
     pub collide_connected: bool,
+
+    /// Lets everything go, as if it were not there (a hand that holds nothing).
+    pub off: bool,
 
     /// Latest measured joint position (rad for `Hinge`, m for `Slide`).
     pub position: Real,
@@ -97,12 +102,33 @@ impl Joint {
             damping: 0.0,
             motor_effort: 0.0,
             collide_connected: false,
+            off: false,
             position: 0.0,
             velocity: 0.0,
             cache_lin: [0.0; 3],
             cache_ang: [0.0; 3],
             cache_limit: 0.0,
         }
+    }
+
+    /// Holds `b` to `a` as it is now, at a point.
+    pub fn weld(bodies: &[Body], a: BodyId, b: BodyId, world_anchor: Vec3) -> Self {
+        Self { kind: JointKind::Weld, ..Self::hinge(bodies, a, b, world_anchor, Vec3::Z, None) }
+    }
+
+    /// How hard it had to hold during the last step, which was `dt` long: the force (N) and the turning force (N·m).
+    pub fn load(&self, dt: Real) -> (Real, Real) {
+        let size = |j: [Real; 3]| Vec3::new(j[0], j[1], j[2]).len() / dt;
+        (size(self.cache_lin), size(self.cache_ang))
+    }
+
+    /// The same with its way, as body `a` of a hinge or a weld feels it: which way it is pulled (N) and turned (N·m) by the other.
+    pub fn pulls(&self, a: &Body, dt: Real) -> (Vec3, Vec3) {
+        let of = |ways: [Vec3; 3], j: [Real; 3]| (ways[0] * j[0] + ways[1] * j[1] + ways[2] * j[2]) * (-1.0 / dt);
+        let room = [Vec3::X, Vec3::Y, Vec3::Z];
+        let (u, v) = a.rot.mul_vec(self.local_axis_a).normalized_or(Vec3::Z).orthonormal_basis();
+        let turns = if self.kind == JointKind::Hinge { [u, v, Vec3::ZERO] } else { room };
+        (of(room, self.cache_lin), of(turns, self.cache_ang))
     }
 
     /// Creates a prismatic **Slide** (rail/drawer) joint along `world_axis`.
@@ -136,6 +162,7 @@ impl Joint {
             damping: 0.0,
             motor_effort: 0.0,
             collide_connected: false,
+            off: false,
             position: 0.0,
             velocity: 0.0,
             cache_lin: [0.0; 3],
@@ -156,6 +183,8 @@ impl Joint {
                 let rb = bb.rot.mul_vec(self.local_ref_b);
                 let rb_p = rb - axis * rb.dot(axis);
                 let pos = axis.dot(ra.cross(rb_p)).atan2(ra.dot(rb_p));
+                // Whole turns are counted: it is the angle nearest the one it had a moment ago.
+                let pos = pos + core::f64::consts::TAU * ((self.position - pos) / core::f64::consts::TAU).round();
                 let vel = (bb.omega - ba.omega).dot(axis);
                 (pos, vel, axis)
             }
@@ -168,6 +197,7 @@ impl Joint {
                 let vel = (vb - va).dot(axis);
                 (pos, vel, axis)
             }
+            JointKind::Weld => (0.0, 0.0, axis),
         }
     }
 }

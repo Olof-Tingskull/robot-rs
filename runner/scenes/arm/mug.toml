@@ -1,0 +1,16 @@
+# mug
+
+seconds = 2.0
+gravity = [0.0, 0.0, -9.81]
+on = "floor"
+
+[[add]]
+part = "runner/parts/kitchen/things.toml"
+
+[robot]
+systems = "arm_real"
+
+[errand]
+words = "Put the blue mug in the cupboard over the sink."
+put = [["mug_1", "over_sink/1"]]
+shut = ["over_sink_left"]

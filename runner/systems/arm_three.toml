@@ -1,0 +1,7 @@
+# The arm that hangs in ropes (three of them), its instincts and the physics, with nobody deciding: for functions to steer, piece by piece.
+
+run = ["arm instincts", "arm", "physics"]   # in this order, every step
+hardware = "robot/config/arm_three.toml"
+dt = 0.001                      # the length of a step (s)
+iterations = 40                 # rounds the physics works out the forces in each step
+remember = 20.0                 # moments remembered a second: it moves slowly, and there is much to remember

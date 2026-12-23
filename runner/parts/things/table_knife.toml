@@ -1,0 +1,15 @@
+# table knife: box, 210 x 18 x 12 mm, 80 g.
+
+[material.table_knife]
+friction = 0.6
+priority = 1
+twist_friction = 0.001
+
+[[body]]
+name = "table_knife"
+shape = "box"
+half = [0.105, 0.009, 0.006]
+pos = [0.0, 0.0, 0.006]
+mass = 0.08
+material = "table_knife"
+color = "#94a3b8"

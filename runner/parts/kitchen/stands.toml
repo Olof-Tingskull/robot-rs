@@ -1,0 +1,18 @@
+# Where in the kitchen a scene is (`on`). A scene has its own middle, and what things stand on is at its z = 0; so the whole kitchen is
+# put round it: turned about the upright line first, then moved.
+
+[floor]                         # the room's own measures: a scene for the arm
+at = [0.0, 0.0, 0.0]
+
+[open_floor]                    # the free floor past the cooker
+at = [-3.4, -2.3, 0.0]
+
+[table]                         # the middle of the round table's top
+at = [-2.48, -0.64, -0.74]
+
+[worktop]                       # the free end of the worktop, its front edge at x = 0.15 and the room beyond it
+at = [3.243, -1.86, -0.905]
+turn_deg = 90.0
+
+[worktop_end]                   # the free piece of the worktop past the cooker, turned as the room is
+at = [-1.86, -3.38, -0.905]

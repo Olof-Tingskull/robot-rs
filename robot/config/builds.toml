@@ -1,0 +1,78 @@
+# The versions of the arm's hardware there are to choose between: which motor sits at which joint, and what gears it down.
+# A robot is built so by its name: `take -- hand_and_arm@arm_hand+lean`. `drawn` is what arm_real.toml weighs and does already.
+#
+# MAKER = RobStride's manuals, SELLER = a shop, as gathered in robot/sim/build/build.toml (2026-12-23). Nothing is built or measured.
+
+# N·m for ever while turning, and at most; [turns a minute, N·m it still gives]; kg; US dollars before freight, customs and VAT.
+[motor.RS00]
+rated = 5.0                     # MAKER
+most = 14.0                     # MAKER
+gives = [[0, 14], [45, 14], [130, 12.2], [170, 10.8], [225, 7.8], [262, 5.5], [290, 3], [315, 0]]    # MAKER, read off its curve
+kg = 0.310                      # MAKER
+usd = 125.0                     # SELLER
+
+[motor.RS02]
+rated = 6.0                     # MAKER
+most = 17.0                     # MAKER
+gives = [[0, 16.8], [120, 16.6], [170, 15.2], [200, 13.4], [230, 10.5], [260, 7.6], [310, 1], [330, 0]]    # MAKER, read off its curve
+kg = 0.405                      # SELLER
+usd = 160.0                     # SELLER
+
+[motor.RS03]
+rated = 20.0                    # MAKER
+most = 60.0                     # MAKER
+gives = [[0, 60], [145, 60], [160, 52], [175, 42], [190, 25], [200, 0]]    # MAKER, read off its curve
+kg = 0.880                      # MAKER
+usd = 225.0                     # SELLER
+
+[motor.RS04]
+rated = 40.0                    # MAKER
+most = 120.0                    # MAKER
+gives = [[0, 120], [100, 120], [120, 95], [150, 59], [180, 23], [200, 0]]    # MAKER, read off its curve
+kg = 1.420                      # MAKER
+usd = 255.0                     # SELLER
+
+[motor.RS05]
+rated = 1.6                     # MAKER
+most = 5.5                      # MAKER
+gives = [[0, 5.5], [250, 5.5], [480, 0]]    # GUESS: drawn like the RS06's
+kg = 0.191                      # MAKER
+usd = 110.0                     # SELLER
+
+# A toothed belt that gears a motor down. The motor's own rotor feels heavier through it: left out.
+[belt]
+keeps = 0.93                    # GUESS: of the torque
+kg = 0.30                       # GUESS: two wheels, a belt, its tightener
+usd = 40.0                      # GUESS
+play_deg = 0.05                 # GUESS: besides the motor's own
+
+# On which part each motor hangs: what gets lighter or heavier with it.
+[on]
+turn = "body"
+shoulder = "collar"
+upper_twist = "shoulder"
+elbow = "upper_arm"
+fore_twist = "elbow"
+wrist_bend = "forearm"
+wrist_side = "wrist"
+
+[build.drawn]
+words = "as drawn"
+motors = { turn = "RS03", shoulder = "RS04", upper_twist = "RS03", elbow = "RS03", fore_twist = "RS00", wrist_bend = "RS00", wrist_side = "RS00" }
+
+[build.lean]                    # the owner, 2026-12-23: save on what only turns along the arm
+words = "smaller motors where the arm only turns about itself"
+motors = { turn = "RS02", shoulder = "RS04", upper_twist = "RS02", elbow = "RS03", fore_twist = "RS05", wrist_bend = "RS00", wrist_side = "RS00" }
+
+[build.leanest]
+words = "the smallest motors where the arm only turns about itself"
+motors = { turn = "RS00", shoulder = "RS04", upper_twist = "RS00", elbow = "RS03", fore_twist = "RS05", wrist_bend = "RS00", wrist_side = "RS00" }
+
+[build.geared]
+words = "as lean, and smaller motors geared down 3 to 1 in the shoulder and the elbow"
+motors = { turn = "RS02", shoulder = "RS03", upper_twist = "RS02", elbow = "RS00", fore_twist = "RS05", wrist_bend = "RS00", wrist_side = "RS00" }
+belts = { shoulder = 3.0, elbow = 3.0 }
+
+[build.picked]                  # what the runs of 2026-12-23 say: the only motor with much to spare is the one that turns the whole arm
+words = "as drawn, with the smallest motor where the whole arm turns"
+motors = { turn = "RS00", shoulder = "RS04", upper_twist = "RS03", elbow = "RS03", fore_twist = "RS00", wrist_bend = "RS00", wrist_side = "RS00" }

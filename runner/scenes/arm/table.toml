@@ -1,0 +1,16 @@
+# table
+
+seconds = 2.0
+gravity = [0.0, 0.0, -9.81]
+on = "floor"
+
+[[add]]
+part = "runner/parts/kitchen/things.toml"
+
+[robot]
+systems = "arm_real"
+
+[errand]
+words = "Clear the table: the spoon goes in the top drawer, the yellow mug in the sink."
+put = [["spoon", "drawer_top/inside"], ["mug_2", "sink/inside"]]
+shut = ["drawer_top"]

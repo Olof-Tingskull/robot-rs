@@ -1,0 +1,16 @@
+# plates
+
+seconds = 2.0
+gravity = [0.0, 0.0, -9.81]
+on = "floor"
+
+[[add]]
+part = "runner/parts/kitchen/things.toml"
+
+[robot]
+systems = "arm_real"
+
+[errand]
+words = "Put the two plates in the cupboard over the worktop."
+put = [["plate_2", "over_counter/1"], ["plate_1", "plate_2"]]
+shut = ["over_counter_door"]

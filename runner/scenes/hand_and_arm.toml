@@ -1,0 +1,12 @@
+# The hand's scenes once more, with the whole robot: the hand on the arm that hangs in its ropes. Not those at the worktop's edge: there the
+# kitchen is turned, and the arm cannot be yet.
+
+like = "hand"
+only = ["from_above", "from_side"]
+robot = "arm_hand"
+
+[trips]                         # from where in the kitchen to where the whole robot moves them
+"from_above/boxes" = ["table", "worktop_end"]
+"from_above/cylinders" = ["worktop_end", "table"]
+"from_above/round" = ["table", "worktop_end"]
+"from_side" = ["table", "worktop_end"]

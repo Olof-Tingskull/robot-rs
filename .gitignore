@@ -6,3 +6,6 @@ target/
 
 # The code as it was before it was divided
 /before-split-2026-12-22.tar.gz
+
+# A script while its types are checked
+/functions/script.ts

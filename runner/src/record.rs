@@ -2,28 +2,26 @@
 //!
 //! ```text
 //! data/<scene>/<when>_<systems>/
-//!   about.json      what ran, when, with which version of the code
+//!   about.json      what ran, when, with which version of each system
 //!   run.json        what happened, picture by picture
 //!   scene.toml, systems.toml, parts/      copies of the files it was set up from
 //!   benchmarks/     what each benchmark said of it, put there afterwards
 //! ```
 
+use std::collections::BTreeMap;
 use std::fs;
+use std::io::{Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
 
 use serde_json::{Value, json};
-use sim_rs::{Shape, Vec3};
+use sim_rs::{BodyKind, Shape, Vec3, World};
 
+use crate::systems::Version;
 use crate::{Runner, Scene, Systems, setup};
 
-const PICTURES_PER_SECOND: f64 = 60.0;
-
-/// The folder all runs are kept in. Not in version control.
-pub fn data_folder() -> PathBuf {
-    setup::runner_folder().with_file_name("data")
-}
+pub const PICTURES_PER_SECOND: f64 = 60.0;
 
 /// Runs to the end. A picture is where everything is, what touches what, and what each system noted.
 pub fn run(runner: &mut Runner) -> Vec<Value> {
@@ -42,37 +40,51 @@ pub fn run(runner: &mut Runner) -> Vec<Value> {
 /// Runs, and saves the run under `data`. Returns the run's folder.
 pub fn run_and_save(scene: &Scene, systems: &Systems, data: &Path) -> Result<PathBuf, String> {
     let mut runner = Runner::new(scene, systems)?;
-    let bodies = describe_bodies(&runner, scene)?;
-    let joints: Vec<&String> = runner.parts.iter().flat_map(|p| &p.model.joint_names).collect();
-    let joints = json!(joints);
     let clock = Instant::now();
     let pictures = run(&mut runner);
+    save(&runner, scene, systems, &pictures, None, clock.elapsed().as_secs_f64(), data)
+}
 
+/// Saves what happened as a run under `data`. Returns the run's folder.
+pub fn save(
+    runner: &Runner,
+    scene: &Scene,
+    systems: &Systems,
+    pictures: &[Value],
+    functions: Option<Version>,
+    took_s: f64,
+    data: &Path,
+) -> Result<PathBuf, String> {
+    let bodies = describe_bodies(runner)?;
+    let joints: Vec<&String> = runner.state.parts.iter().flat_map(|p| &p.model.joint_names).collect();
     let about = json!({
-        "systems": stem(&systems.file),
+        "systems": stem(systems),
+        "settings": crate::systems::motors::settings(&systems.name)?,
         "run": systems.run,
         "brain": systems.brain,
         "when": says("date", &["+%Y-%m-%d %H:%M:%S"]),
         "code": code_version(),
-        "task": scene.task.as_ref().map(|t| json!({ "take": t.take, "move": t.r#move })),
+        "versions": versions(runner, systems, functions, data)?,
+        "task": scene.task.as_ref().map(|t| json!({ "take": t.take, "from": t.from, "move": t.r#move })),
+        "errand": scene.errand,
         "seconds": pictures.last().map(|p| p["t"].clone()),
-        "took_s": number(clock.elapsed().as_secs_f64()),
+        "motors": runner.systems.iter().find_map(|system| system.told(&runner.state)),
+        "took_s": number(took_s),
     });
-    let folder = new_folder(&data.join(&scene.name), &stem(&systems.file))?;
+    let folder = new_folder(&data.join(&scene.name), &stem(systems))?;
     write(&folder.join("run.json"), json!({ "bodies": bodies, "joints": joints, "pictures": pictures }).to_string())?;
     copy(&scene.file, &folder.join("scene.toml"))?;
     copy(&systems.file, &folder.join("systems.toml"))?;
-    for add in &scene.add {
-        let part = add.file();
-        copy(&part, &folder.join("parts").join(part.file_name().ok_or("a part has no file name")?))?;
+    for part in runner.state.parts.iter().map(|p| &p.file) {
+        copy(part, &folder.join("parts").join(part.file_name().ok_or("a part has no file name")?))?;
     }
     // Last, so that a run that is listed is whole.
     write(&folder.join("about.json"), about.to_string())?;
     Ok(folder)
 }
 
-fn picture(runner: &Runner, step: usize) -> Value {
-    let world = &runner.world;
+pub fn picture(runner: &Runner, step: usize) -> Value {
+    let world = &runner.state.world;
     let mut touches = Vec::new();
     for body in 0..world.bodies.len() {
         // Every touch is seen from both bodies: keep one of the two.
@@ -80,26 +92,43 @@ fn picture(runner: &Runner, step: usize) -> Value {
             touches.push(json!({ "on": body, "by": c.other, "at": vector(c.point), "force": vector(c.force()) }));
         }
     }
-    let places: Vec<Value> = world
-        .bodies
-        .iter()
-        .map(|b| {
-            let ([x, y, z], q) = (vector(b.pos), b.quat);
-            json!([x, y, z, number(q.w), number(q.x), number(q.y), number(q.z)])
-        })
-        .collect();
+    let places: Vec<Value> =
+        (0..world.bodies.len()).map(|id| if stands_still(runner, id) { Value::Null } else { place(world, id) }).collect();
     let joints: Vec<f64> = (0..world.joints.len()).map(|j| number(world.joint_state(j).position)).collect();
     let notes: Vec<Value> = runner.systems.iter().filter_map(|s| s.note()).collect();
     json!({ "t": number(step as f64 * runner.dt), "bodies": places, "joints": joints, "touches": touches, "notes": notes })
 }
 
-/// Every body's name, shape, size (half its measures) and colour, in the order of their numbers.
-fn describe_bodies(runner: &Runner, scene: &Scene) -> Result<Vec<Value>, String> {
-    let mut out = vec![Value::Null; runner.world.bodies.len()];
-    for add in &scene.add {
-        for body in &setup::load_part(&add.file())?.bodies {
-            let id = runner.bodies[&body.name];
-            let (shape, size) = match runner.world.shape(id) {
+/// Where a body is, and how it is turned.
+fn place(world: &World, id: usize) -> Value {
+    let b = &world.bodies[id];
+    let at = if let Shape::Plane { normal, offset } = b.shape { normal * offset } else { b.pos };
+    let ([x, y, z], q) = (vector(at), b.quat);
+    json!([x, y, z, number(q.w), number(q.x), number(q.y), number(q.z)])
+}
+
+/// Never moves, so its place is said once, in what is told of the bodies (`at`).
+fn stands_still(runner: &Runner, id: usize) -> bool {
+    let bodies = &runner.state.world.bodies;
+    let whole = bodies[id].part_of.map_or(id, |(whole, ..)| whole);
+    bodies[whole].is_static && !runner.state.parts.iter().any(|part| part.is_robot && part.model.body_ids.contains(&whole))
+}
+
+/// Every body's name, shape, size (half its measures) and colour, in the order of their numbers; and what it is: "still" (a table),
+/// "loose" (a thing), a part of the robot, or only a "place" (somewhere to put things: not to be seen).
+pub fn describe_bodies(runner: &Runner) -> Result<Vec<Value>, String> {
+    let mut out = vec![Value::Null; runner.state.world.bodies.len()];
+    for (n, part) in runner.state.parts.iter().enumerate() {
+        for body in &setup::load_part(&part.file, part.loose)?.bodies {
+            let id = runner.state.bodies[&body.name];
+            let is = match body.kind {
+                _ if part.is_robot => "robot",
+                BodyKind::Static if body.mask == 0 => "place",
+                BodyKind::Dynamic => "loose",
+                _ if body.part_of.is_some() => "loose",
+                _ => "still",
+            };
+            let (shape, size) = match runner.state.world.shape(id) {
                 Shape::Point => ("point", Vec3::ZERO),
                 Shape::Plane { .. } => ("plane", Vec3::ZERO),
                 Shape::Box { half } => ("box", half),
@@ -108,7 +137,24 @@ fn describe_bodies(runner: &Runner, scene: &Scene) -> Result<Vec<Value>, String>
                 Shape::Cylinder { radius, half_height } => ("cylinder", Vec3::new(radius, radius, half_height)),
                 Shape::Capsule { radius, half_height } => ("capsule", Vec3::new(radius, radius, half_height)),
             };
-            out[id] = json!({ "name": body.name, "shape": shape, "size": vector(size), "color": body.color });
+            out[id] = json!({ "name": body.name, "shape": shape, "size": vector(size), "color": body.color, "is": is });
+            if n == 0 {
+                out[id]["room"] = json!(true); // the kitchen, which is round every scene
+            }
+            if stands_still(runner, id) {
+                out[id]["at"] = place(&runner.state.world, id);
+            }
+        }
+    }
+    // What a body of the robot hangs in: each rope's hook in the room, and where on the body it is fastened.
+    let world = &runner.state.world;
+    for part in runner.state.parts.iter().filter(|_| runner.state.arm.is_some()).filter(|part| part.is_robot) {
+        for rope in part.model.cable_ids.iter().map(|id| &world.cables[*id]) {
+            let hook = world.bodies[rope.a].pos + rope.local_a;
+            match &mut out[rope.b]["ropes"] {
+                Value::Array(ropes) => ropes.push(json!([vector(hook), vector(rope.local_b)])),
+                none => *none = json!([[vector(hook), vector(rope.local_b)]]),
+            }
         }
     }
     Ok(out)
@@ -121,6 +167,50 @@ pub fn number(x: f64) -> f64 {
 
 pub fn vector(v: Vec3) -> [f64; 3] {
     [number(v.x), number(v.y), number(v.z)]
+}
+
+/// Every system that ran, in the words the page shows, and its version: 1, 2, 3 ...
+///
+/// `data/versions.json` keeps a fingerprint of every version there has been, in order: a version is its place in that
+/// list. The same files always give the same number, also when a change is taken back.
+fn versions(runner: &Runner, systems: &Systems, functions: Option<Version>, data: &Path) -> Result<BTreeMap<String, usize>, String> {
+    let mut ran: Vec<Version> = runner.systems.iter().map(|system| system.version()).chain(functions).collect();
+    if let (Some(hardware), true) = (&systems.hardware, systems.brain.is_some()) {
+        // The built-in brain moves the hand itself.
+        ran.push(Version { name: format!("robot {}", setup::stem(hardware)), made_of: setup::text(&setup::part_file(hardware))? });
+    }
+
+    let file = data.join("versions.json");
+    let wrong = |e: std::io::Error| format!("{}: {e}", file.display());
+    fs::create_dir_all(data).map_err(wrong)?;
+    let mut book = fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&file).map_err(wrong)?;
+    book.lock().map_err(wrong)?; // several runs may be saved at once
+    let mut text = String::new();
+    book.read_to_string(&mut text).map_err(wrong)?;
+    let mut known: BTreeMap<String, Vec<String>> = match text.as_str() {
+        "" => BTreeMap::new(),
+        text => serde_json::from_str(text).map_err(|e| format!("{}: {e}", file.display()))?,
+    };
+    let versions = ran.into_iter().map(|Version { name, made_of }| (name.clone(), place_in(known.entry(name).or_default(), fingerprint(&made_of))));
+    let versions = versions.collect();
+    book.rewind().map_err(wrong)?;
+    book.write_all(json!(known).to_string().as_bytes()).map_err(wrong)?; // it only ever grows
+    Ok(versions)
+}
+
+/// Which in the list it is, counted from 1. Something new is put last.
+fn place_in(list: &mut Vec<String>, print: String) -> usize {
+    let at = list.iter().position(|known| *known == print).unwrap_or(list.len());
+    if at == list.len() {
+        list.push(print);
+    }
+    at + 1
+}
+
+/// A short number that is another for another text (FNV-1a), the same on every computer.
+fn fingerprint(text: &str) -> String {
+    let hash = text.bytes().fold(0xcbf29ce484222325, |hash: u64, byte| (hash ^ byte as u64).wrapping_mul(0x100000001b3));
+    format!("{hash:016x}")
 }
 
 /// The saved version of the code this ran with, and whether something was changed since.
@@ -151,8 +241,8 @@ fn new_folder(scene: &Path, systems: &str) -> Result<PathBuf, String> {
     Err(format!("could not make a folder in {}", scene.display()))
 }
 
-fn stem(file: &Path) -> String {
-    file.file_stem().unwrap_or_default().to_string_lossy().into_owned()
+pub fn stem(systems: &Systems) -> String {
+    systems.name.clone()
 }
 
 fn write(file: &Path, text: String) -> Result<(), String> {
@@ -161,19 +251,4 @@ fn write(file: &Path, text: String) -> Result<(), String> {
 
 fn copy(from: &Path, to: &Path) -> Result<(), String> {
     fs::copy(from, to).map(|_| ()).map_err(|e| format!("{}: {e}", from.display()))
-}
-
-/// Every saved run's folder, in all scenes.
-pub fn saved_runs(data: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = fs::read_dir(data) else { return Vec::new() };
-    let mut runs = Vec::new();
-    for folder in entries.flatten().map(|entry| entry.path()).filter(|path| path.is_dir()) {
-        if folder.join("about.json").exists() {
-            runs.push(folder);
-        } else {
-            runs.extend(saved_runs(&folder));
-        }
-    }
-    runs.sort();
-    runs
 }

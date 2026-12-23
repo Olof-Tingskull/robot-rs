@@ -9,9 +9,11 @@ use robot::{DEFAULT_GRIP_TOML, Feel, GraspPlan, GripConfig, HandCommand, Instinc
 use serde_json::{Value, json};
 use sim_rs::{BodyId, Quat, Shape, Vec3, World};
 
+use super::Version;
+
 use crate::bridge::{Hand, read_feel};
 use crate::record::{number, vector};
-use crate::{Runner, Scene, System, Systems};
+use crate::{Runner, Scene, State, System, Systems, built_from};
 
 pub struct Robot {
     hand: Hand,
@@ -29,8 +31,21 @@ pub struct Robot {
     wrist: Vec3,
 }
 
+pub const BRAIN: &[(&str, &str)] = built_from![
+    "math/src/lib.rs",
+    "robot/config/grip.toml",
+    "robot/src/edge.rs",
+    "robot/src/grip.rs",
+    "robot/src/hand.rs",
+    "robot/src/lib.rs",
+    "robot/src/thing.rs",
+    "runner/src/bridge.rs",
+    "runner/src/systems/robot.rs",
+];
+
 impl System for Robot {
-    fn update(&mut self, world: &mut World, dt: f64) {
+    fn update(&mut self, state: &mut State, dt: f64) {
+        let world = &mut state.world;
         self.time += dt;
         self.felt = read_feel(world, &self.hand, self.thing, dt);
         (self.order, self.wrist) = if self.time < self.line_up_s {
@@ -40,6 +55,10 @@ impl System for Robot {
         };
         self.hand.apply_command(world, self.order, dt);
         self.hand.move_wrist(world, self.wrist, dt);
+    }
+
+    fn version(&self) -> Version {
+        Version::of("brain instinct", BRAIN)
     }
 
     fn note(&self) -> Option<Value> {
@@ -70,9 +89,9 @@ impl Robot {
             Some("instinct") => {}
             other => return Err(format!("there is no brain called '{}'", other.unwrap_or(""))),
         }
-        let world = &runner.world;
-        let thing = *runner.bodies.get(&task.take).ok_or(format!("there is no '{}' to take", task.take))?;
-        let hand = runner.parts.iter().find(|p| p.model.body("palm").is_some()).ok_or("there is no hand in the scene")?;
+        let State { world, bodies, parts, .. } = &runner.state;
+        let thing = *bodies.get(&task.take).ok_or(format!("there is no '{}' to take", task.take))?;
+        let hand = parts.iter().find(|p| p.model.body("palm").is_some()).ok_or("there is no hand in the scene")?;
 
         let numbers = GripConfig::load_from_toml(DEFAULT_GRIP_TOML)?;
         let mut plan = plan_for(&measure(world, thing, &task.from)?, &numbers);

@@ -1,0 +1,11 @@
+# The kitchen and all that is in it, with nothing to do.
+
+seconds = 2.0
+gravity = [0.0, 0.0, -9.81]
+on = "floor"
+
+[[add]]
+part = "runner/parts/kitchen/things.toml"
+
+[robot]
+systems = "arm_real"
