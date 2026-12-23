@@ -1,0 +1,222 @@
+# The real robot's numbers: motors, weights, winches, the hand's servos. What they add up to: `the-real-robot.md`. No program reads this file.
+# MAKER = the motor maker's manual (as copied on wiki.aifitlab.com, read 2026-12-23); SELLER = a shop's page; SIM = the simulation's own number;
+# PHYSICS = follows from the others; OWNER = said by the owner; GUESS = nobody has measured it. `before` and `chosen` are from before the turn got its RS00.
+
+[sums]
+gravity = 9.81                  # PHYSICS
+still_factor = 1.414            # MAKER  a motor that holds still draws this much more in one winding than one that turns at the same load
+still_deg_s = 2.0               # GUESS  slower than this counts as still (the current moves on through all windings in about 2 degrees)
+speed_up_s = 0.5                # GUESS  from still to full speed, in the worst-case sums
+smooth_s = 0.25                 # GUESS  how much the saved movements are evened out before their accelerations are taken
+door_pull_n = 30.0              # GUESS  a fridge door that sticks, pulled at arm's length
+margin = 1.5                    # GUESS  what is asked for: the motor's most over the worst load
+
+# ---- The motors: N·m for ever while turning (on the maker's cooling plate), at most; turns a minute with no load; kg; price in US dollars before
+# freight, customs and VAT. `lasts`: [N·m, seconds until it is too hot]. `gives`: [turns a minute, N·m] at 48 V.
+
+[motor.RS00]
+rated = 5.0                     # MAKER
+most = 14.0                     # MAKER
+free_rpm = 315.0                # MAKER
+kg = 0.310                      # MAKER
+usd = 125.0                     # SELLER RobStride's own shop and Seeed (Germany)
+plate_mm = [90, 85]             # MAKER  the cooling plate the figures were measured on
+lasts = [[14, 5], [13, 6], [12, 10], [11, 12], [10, 18], [9, 22], [8, 55], [7, 120], [6, 280]]      # MAKER
+gives = [[0, 14], [45, 14], [130, 12.2], [170, 10.8], [225, 7.8], [262, 5.5], [290, 3], [313, 1.4], [315, 0]]    # MAKER read off its curve
+
+[motor.RS02]
+rated = 6.0                     # MAKER
+most = 17.0                     # MAKER
+free_rpm = 410.0                # MAKER
+kg = 0.405                      # SELLER (the copied manual says 380 g)
+usd = 160.0                     # SELLER roboticscenter.ai's lowest; others 189
+plate_mm = [260, 280]           # MAKER
+lasts = [[17, 10], [15, 18], [13, 35], [11, 100], [9, 370], [7, 1000], [6.5, 3000]]     # MAKER
+gives = [[0, 16.8], [120, 16.6], [170, 15.2], [200, 13.4], [230, 10.5], [260, 7.6], [310, 1]]        # MAKER read off its curve (36 or 48 V: not said)
+
+[motor.RS03]
+rated = 20.0                    # MAKER
+most = 60.0                     # MAKER
+free_rpm = 200.0                # MAKER
+kg = 0.880                      # MAKER
+usd = 225.0                     # SELLER Seeed, aifitlab
+plate_mm = [215, 220]           # MAKER
+lasts = [[60, 7], [50, 12], [40, 26], [30, 189]]        # MAKER
+gives = [[0, 60], [145, 60], [160, 52], [175, 42], [190, 25], [195, 21], [200, 0]]      # MAKER read off its curve
+
+[motor.RS04]
+rated = 40.0                    # MAKER  35 on a plate of 220 x 200 mm
+most = 120.0                    # MAKER
+free_rpm = 200.0                # MAKER
+kg = 1.420                      # MAKER
+usd = 255.0                     # SELLER RobStride's retail price as a search showed it; not seen on the page
+plate_mm = [345, 345]           # MAKER
+lasts = [[120, 10], [110, 12], [100, 14], [90, 20], [80, 40], [70, 59], [60, 116], [50, 300]]       # MAKER
+gives = [[0, 120], [100, 120], [120, 95], [150, 59], [180, 23], [200, 0]]       # MAKER read off its curve
+
+[motor.RS05]
+rated = 1.6                     # MAKER
+most = 5.5                      # MAKER
+free_rpm = 480.0                # MAKER
+kg = 0.191                      # MAKER
+usd = 110.0                     # SELLER aifitlab
+plate_mm = [70, 70]             # MAKER
+lasts = [[5.5, 4], [5, 5.5], [4, 12], [3, 41], [2, 300]]        # MAKER
+gives = [[0, 5.5], [250, 5.5], [480, 0]]        # GUESS  its curve was not read; drawn like the RS06's
+
+[motor.RS06]
+rated = 11.0                    # MAKER
+most = 36.0                     # MAKER
+free_rpm = 480.0                # MAKER
+kg = 0.621                      # MAKER
+usd = 210.0                     # SELLER Seeed, aifitlab
+plate_mm = [130, 160]           # MAKER
+lasts = [[36, 4], [30, 8], [25, 18], [20, 36], [17, 200]]       # MAKER
+gives = [[0, 36], [250, 36], [270, 35.5], [310, 30], [350, 23], [390, 17], [430, 15], [450, 11], [470, 7], [510, 0]]    # MAKER read off its curve
+
+# ---- Which motor sits where. `before` is robot/config/arm_real.toml as it was on 2026-12-23.
+
+[before]
+turn = "RS02"
+shoulder = "RS04"
+upper_twist = "RS02"
+elbow = "RS06"
+fore_twist = "RS05"
+wrist_bend = "RS05"
+wrist_side = "RS05"
+
+[chosen]
+turn = "RS03"
+shoulder = "RS04"
+upper_twist = "RS03"
+elbow = "RS03"
+fore_twist = "RS00"
+wrist_bend = "RS00"
+wrist_side = "RS00"
+
+# ---- What the arm weighs besides its motors (kg). The motors are laid at the joints they sit by.
+
+[parts]
+box = 30.0                      # SIM    what the simulation needs so that the arm does not tip it
+collar = 0.4                    # SIM    GUESS there
+shoulder = 0.3                  # SIM    GUESS there
+upper_arm = 0.45                # SIM    GUESS there
+elbow = 0.3                     # SIM    GUESS there
+forearm = 0.35                  # SIM    GUESS there
+wrist = 0.25                    # SIM    GUESS there
+
+[hand]
+wrist_up_m = 0.10               # the design (2026-12-23): the forearm 340 mm and not the simulation's 440, as a real hand is longer than the ball
+grip_m = 0.20                   # the design: the middle of what it holds, below the wrist's axes (the simulated ball: 0.10)
+before_kg = 0.5                 # SIM
+before_m = 0.10                 # SIM
+
+# Where the hand's servos sit. `kg`, `middle_m`: the hand and its weight's middle below the wrist. `pack_kg` hangs on `on`, `at_m` below that
+# part's upper joint. `bends_deg`: all the bends of a string's sheath added up, `free_m` the string's length from servo to finger.
+[layout.palm]                   # all six in the palm (drawn until 2026-12-23)
+kg = 0.75                       # GUESS  six servos 0.43, the printed palm, fingers, pins and strings 0.33
+middle_m = 0.14                 # GUESS
+pack_kg = 0.0
+on = "forearm"
+at_m = 0.0
+bends_deg = [0, 0]              # working, worst
+free_m = 0.15                   # GUESS
+
+[layout.forearm]                # four in the forearm just below its twist joint, two in the palm: THE CHOICE
+kg = 0.48                       # GUESS  two ST3215 0.14, print and fingers 0.31 (thinner palm), the running blocks 0.03
+middle_m = 0.15                 # GUESS
+pack_kg = 0.42                  # four STS3250 0.30 (SELLER); spools, plate, sheaths 0.12 GUESS
+on = "forearm"
+at_m = 0.12                     # the design: under the block of the twist motor
+bends_deg = [135, 230]          # GUESS  90 on the way out of the servos and into the palm; the wrist 45 in work, 95 + 45 at the worst
+free_m = 0.50                   # GUESS
+
+[layout.upper_arm]              # the same four in the upper arm
+kg = 0.48                       # GUESS
+middle_m = 0.15                 # GUESS
+pack_kg = 0.47                  # GUESS  longer sheaths
+on = "upper_arm"
+at_m = 0.22                     # the middle of its tube
+bends_deg = [405, 740]          # GUESS  as above, and the elbow 90 (at most 150), and half a turn round the forearm's twist (at most a whole one)
+free_m = 1.00                   # GUESS
+
+[things]
+kg = [0.0, 1.0, 2.0, 3.0]       # OWNER  2 is a full bottle of olive oil (2026-12-23), 3 the red pot
+pot_handle_m = 0.20             # GUESS  from a hand on its handle to the pot's middle
+
+[winch]
+motor = "RS06"
+drum_mm = 60.0                  # the design's drum, to the rope's middle
+pulley_keeps = 0.95             # GUESS  what is left of the pull after the pulley at the box's corner
+rope_breaks_n = 2250.0          # SELLER 1.5 mm SK78, 230 daN, one shop; a knot takes half
+knot_keeps = 0.5                # GUESS
+least_n = 5.0                   # SIM
+most_n = 400.0                  # let the sums go past the simulation's 250 to see
+ratchet_mm = 84.0               # the design's ratchet wheel
+drop_factor = 3.0               # GUESS  a rope caught by the ratchet after a slip of a tooth pulls this much harder than at rest
+
+# ---- The hand's servos.
+
+[servo.ST3215]
+rated = 0.98                    # SELLER 10 kg·cm at 12 V (Waveshare)
+most = 2.94                     # SELLER 30 kg·cm, standing still, for seconds
+free_rpm = 45.0                 # SELLER
+kg = 0.069                      # SELLER Waveshare (others say 55 g)
+usd = 22.0                      # SELLER Waveshare
+size_mm = [45.2, 24.7, 35.0]    # SELLER
+
+[servo.STS3250]
+rated = 1.57                    # SELLER 16 kg·cm at 12 V
+most = 4.90                     # SELLER 50 kg·cm
+free_rpm = 75.0                 # SELLER
+kg = 0.0745                     # SELLER
+usd = 110.0                     # SELLER 97 to 125
+size_mm = [45.2, 24.7, 35.0]    # SELLER
+
+[servo.STS3095]
+rated = 2.2                     # SELLER 22.5 kg·cm at 12 V
+most = 9.3                      # SELLER 95 kg·cm
+free_rpm = 31.0                 # SELLER
+kg = 0.1945                     # SELLER
+usd = 139.0                     # SELLER its 7.4 V sister; no price seen for this one
+size_mm = [65.0, 30.0, 48.0]    # SELLER
+
+# ---- What the hand must hold, and the ways its strings may be driven.
+
+[squeeze]
+kg = 2.0                        # OWNER 2026-12-23: a bottle of olive oil
+rubs = [0.3, 0.8]               # OWNER, SIM  friction between finger and thing
+margin = 1.5                    # GUESS
+sides = 2
+finger_m = [0.090, 0.045, 0.022]    # the design: from each finger joint to the line of the fingertip's press, the finger a little bent
+thumb_m = [0.100, 0.055, 0.026]     # the same for the thumb: in-and-out, middle, end
+link_m = [0.046, 0.031, 0.027]      # the design: a finger's three parts
+link_half_m = 0.0075            # the design: half a finger's thickness
+bottle_mm = 75.0                # GUESS  a litre bottle of olive oil or wine
+thumb_side_m = 0.070            # GUESS  how far out along the thumb a bottle in the palm lies
+
+[strings]
+rub = 0.075                     # MEASURED by others: braided Dyneema in a Teflon tube in a spring sheath
+guides_keep = 0.7               # GUESS  what is left after the pins and rollers in the hand
+cord_n = 10.0                   # GUESS  the elastic cords that open the hand, on each string
+stiff_n = 67500.0               # SELLER AmSteel: under 1 % longer at 30 % of its breaking load, taken for 1.5 mm that breaks at 2250 N
+sheath_gives = 1.0              # GUESS  the sheath shortens as much as the string lengthens
+servo_stops_at = 0.8            # SELLER over this share of its most for 2 s the servo lets go by itself
+
+# Each string: the motor, how many, the spool's radius, `halves` = 2 where a running block in the palm halves the pull in the sheath and doubles the
+# travel; `arm_mm` the lever at each joint it bends (each finger's own), `range_deg` how far those joints go, `digits` how many it pulls.
+[drive.first]                   # as first proposed: the same servos and levers moved to the forearm
+fingers_base = { motor = "STS3250", count = 1, spool_mm = 5.0, halves = 1, arm_mm = [9.0], range_deg = [90], digits = 4 }
+fingers_tips = { motor = "ST3215", count = 1, spool_mm = 5.0, halves = 1, arm_mm = [7.0, 5.0], range_deg = [100, 77], digits = 4 }
+thumb_in = { motor = "STS3250", count = 1, spool_mm = 5.0, halves = 1, arm_mm = [10.0], range_deg = [100], digits = 1 }
+thumb_bend = { motor = "ST3215", count = 1, spool_mm = 5.0, halves = 1, arm_mm = [8.0, 6.0], range_deg = [90, 90], digits = 1 }
+
+[drive.chosen]
+fingers_base = { motor = "STS3250", count = 1, spool_mm = 6.0, halves = 2, arm_mm = [9.0], range_deg = [90], digits = 4 }
+fingers_tips = { motor = "STS3250", count = 1, spool_mm = 10.0, halves = 2, arm_mm = [7.0, 5.0], range_deg = [100, 77], digits = 4 }
+thumb_in = { motor = "STS3250", count = 1, spool_mm = 5.0, halves = 1, arm_mm = [16.0], range_deg = [100], digits = 1 }
+thumb_bend = { motor = "STS3250", count = 1, spool_mm = 5.0, halves = 1, arm_mm = [8.0, 6.0], range_deg = [90, 90], digits = 1 }
+
+[palm_servos]
+thumb_swing = "ST3215"
+spread = "ST3215"

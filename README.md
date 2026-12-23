@@ -35,8 +35,9 @@ Later, perhaps: a neural network that learns from all the runs and takes over wh
 
 ## What comes next
 
-1. Take the 44 things at the hardest level. The dead zone and the errors by chance are what costs most now.
-2. **A camera that sees a little wrong**: until now the robot knows exactly where everything is. The greatest step left before reality.
+1. **Reality and the mirror**: the robot sees the world only through cameras, and measures in its own picture of it, which may be a little wrong. Until now it knows exactly
+   where everything is. The greatest step left. `docs/reality-and-mirror.md`
+2. Take the 44 things at the hardest level. The dead zone and the errors by chance are what costs most now.
 3. Several tries a thing, each with its own errors, so that luck does not decide. Weight that sits askew, sizes a little off.
 4. The errands with the whole robot: the cupboards, the plates, the pot.
 5. A simpler, cheaper, lighter robot as a fourth hardware. The one drawn weighs about 40 kg.
@@ -69,6 +70,8 @@ cargo test --release
 - `docs/running.md`: running, judging, and making the world worse on purpose.
 - `docs/robots.md`: the hand, the arm on ropes, and their versions.
 - `docs/harness.md`: how a language model steers it.
+- `docs/reality-and-mirror.md`: the next step.
+- `docs/the-real-robot.md`: forces, motors, prices and what is still a guess, for building it.
 - `docs/results.md`: how each thing went last time.
 - `docs/lessons.md`: what we found out, and what bites.
 - `CLAUDE.md`: how we work here.

@@ -27,7 +27,7 @@ out how to let ropes out and in so that a swing dies.
 ## The motors
 
 `robot/config/builds.toml` has the versions of the arm's motors: strength at each speed, weight, price. `drawn` are those in the drawing, `picked` the same with a
-cheaper one where the whole arm turns: the ones chosen. The hand and the winches keep theirs. How to run with others: `docs/running.md`.
+cheaper one where the whole arm turns: the ones chosen. Why these: `docs/the-real-robot.md`. The hand and the winches keep theirs. How to run with others: `docs/running.md`.
 
 ## What is left out
 

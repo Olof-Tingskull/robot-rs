@@ -1,4 +1,4 @@
-# Exact Hand 3 model from hand-sim/model/hand.xml + human_tips_hard (flat fingers & thumb)
+# The hand: flat fingers and thumb, hard fingertips
 # + robot/hardware/hand/flat/hand.toml (0.77x thumb scale, Hand 3 motor strengths).
 #
 # Exact hand.xml coordinate frame:

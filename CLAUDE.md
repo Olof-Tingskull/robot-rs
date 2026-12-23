@@ -19,7 +19,7 @@ every task is about one of them:
   dead zone and went a little wrong by chance.
 - How each went: `docs/results.md`. The folder has a 45th scene, the rampage, which is not one of the things.
 - Not working: the errand with the plates, the pot, and the rampage (no way is found).
-- Next: `README.md`, "What comes next".
+- Good enough for now (the owner): the grips are made better later. Next is reality and the mirror, `docs/reality-and-mirror.md`; the rest in `README.md`, "What comes next".
 
 ## The rules
 
@@ -54,6 +54,5 @@ every task is about one of them:
 ## Leave alone
 
 - This repository is public. No films, pictures or recordings from the home, and nothing private. `data/` stays out of git; `data/talks` are the conversations, not to be thrown away.
-- The motors' and the drawing's sums are in the older project beside this one (`../robot/docs/build.md`, `../robot/sim/build`), with what was tried before. Nothing here needs it to run.
 - Commit and push only when asked.
 - Download nothing without asking, but do ask for an ordinary tool rather than build one.

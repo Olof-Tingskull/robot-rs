@@ -3,6 +3,8 @@
 2026-12-24, `take -- hand_and_arm`. The functions steer, one try each. Arm with hand, `picked+rough+physics=rough`, first lot. Where the things stand is known exactly. **One try can be luck**, so a
 thing that changes column has not surely become better or worse: try other lots. Write the new list here when all have been run again.
 
+The same with the physics as the robot thinks (`picked+rough`): 8 of 44 clean.
+
 ## Clean: 9 of 44
 
 No limit was passed.

@@ -1,7 +1,7 @@
 # The versions of the arm's hardware there are to choose between: which motor sits at which joint, and what gears it down.
 # A robot is built so by its name: `take -- hand_and_arm@arm_hand+lean`. `drawn` is what arm_real.toml weighs and does already.
 #
-# MAKER = RobStride's manuals, SELLER = a shop, as gathered in robot/sim/build/build.toml (2026-12-23). Nothing is built or measured.
+# MAKER = RobStride's manuals, SELLER = a shop, as gathered in docs/the-real-robot.toml (2026-12-23). Nothing is built or measured.
 
 # N·m for ever while turning, and at most; [turns a minute, N·m it still gives]; kg; US dollars before freight, customs and VAT.
 [motor.RS00]

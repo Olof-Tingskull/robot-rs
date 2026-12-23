@@ -68,7 +68,7 @@ fn resting_box_normal_force_and_no_drift() {
 
 #[test]
 fn friction_is_elliptic_coulomb_no_creep() {
-    // Same style of test as hand-sim's test_friction_is_coulomb:
+    // Same style of test as usual for friction:
     // At 50% and 95% of mu along ANY azimuth (including 45 deg), a box must NOT creep.
     let mu: f64 = 0.8;
     for &(fraction, yaw_deg) in &[(0.50_f64, 0.0_f64), (0.95, 0.0), (0.95, 45.0)] {

@@ -1,5 +1,5 @@
 # The arm in eight ropes as it is drawn to be built: aluminium plates, carbon tubes, real motors. The drawing: "Kitchen robot on ropes" of
-# 2026-12-23 (43 kg in all), and robot/docs/build.md. Nothing is built or measured. DRAWN = from the drawing, weighed as solid parts.
+# 2026-12-23 (43 kg in all), and docs/the-real-robot.md. Nothing is built or measured. DRAWN = from the drawing, weighed as solid parts.
 #
 # Its motors are RobStride's, motor, gear and electronics in one (MAKER: N·m for ever while turning / at most; kg):
 #   RS00 5 / 14, 0.31    RS03 20 / 60, 0.88    RS04 40 / 120, 1.42    RS06 11 / 36, 0.62 (the winches)
