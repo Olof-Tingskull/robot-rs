@@ -152,7 +152,7 @@ impl Here {
             None => "404 Not Found",
         };
         const WORTH_IT: usize = 1000;
-        let packed = (request.packed && !has_it && body.len() > WORTH_IT).then(|| pack(body));
+        let packed = (request.packed && !has_it && body.len() > WORTH_IT).then(|| scripts::pack(body));
         let (body, how) = match &packed {
             _ if has_it => (&[][..], ""),
             Some(packed) => (packed.as_slice(), "Content-Encoding: gzip\r\n"),
@@ -253,11 +253,6 @@ impl Here {
     }
 }
 
-fn pack(body: &[u8]) -> Vec<u8> {
-    let mut packed = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-    packed.write_all(body).and_then(|()| packed.finish()).expect("writing to memory cannot fail")
-}
-
 fn secret() -> String {
     let mut bytes = [0u8; 16];
     fs::File::open("/dev/urandom").and_then(|mut file| file.read_exact(&mut bytes)).expect("no randomness to be had");
@@ -268,15 +263,15 @@ fn secret() -> String {
 /// A scene's name may have folders in it.
 fn run_file(path: &str) -> Option<Vec<u8>> {
     let (what, run) = path.strip_prefix('/')?.split_once('/')?;
-    let file = match what {
-        "run" => "run.json",
-        "calls" => "calls.jsonl",
-        _ => return None,
-    };
     if run.contains(['\\', '%']) || run.split('/').any(|name| name.is_empty() || name.starts_with('.')) {
         return None;
     }
-    fs::read(data_folder().join(run).join(file)).ok()
+    let folder = data_folder().join(run);
+    match what {
+        "run" => scripts::unpacked(&folder).ok().map(String::into_bytes),
+        "calls" => fs::read(folder.join("calls.jsonl")).ok(),
+        _ => None,
+    }
 }
 
 /// The tests Claude can be given, and what one may settle for in each.
@@ -303,7 +298,7 @@ fn tree(data: &Path) -> Value {
         };
         let Some(mut about) = json_file(&run.join("about.json")) else { continue };
         if about["settings"].is_null() {
-            about["settings"] = runner::systems::motors::settings(about["systems"].as_str().unwrap_or_default()).unwrap_or_default(); // a run from before they were saved
+            about["settings"] = runner::settings::settings(about["systems"].as_str().unwrap_or_default()).unwrap_or_default(); // a run from before they were saved
         }
         let verdicts: BTreeMap<String, Value> = fs::read_dir(run.join("benchmarks"))
             .into_iter()

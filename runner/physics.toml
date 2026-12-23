@@ -1,0 +1,18 @@
+# How far the world may be from what is thought of it: `take -- hand_and_arm@arm_hand+picked+rough+physics=rough`. Shares, at most, to either side;
+# every body its own lot, the same each time (`physics=rough-2`: the second). The robot is not told. All GUESS.
+# Left out: where the weight sits in a thing, its size, and that it is seen a little beside where it is.
+
+[light]
+weight = 0.05                   # of the things
+friction = 0.1                  # of every surface, the fingertips' too
+skin = 0.1                      # how hard the fingertips are to press in
+
+[normal]
+weight = 0.1
+friction = 0.2
+skin = 0.25
+
+[rough]
+weight = 0.2
+friction = 0.3
+skin = 0.5

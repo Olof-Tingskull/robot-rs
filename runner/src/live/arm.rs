@@ -11,8 +11,9 @@ use sim_rs::JointKind;
 
 use super::Live;
 use crate::State;
-use crate::systems::steady::Going;
-use crate::systems::{arm, arm_of};
+use crate::systems::arm_of;
+use crate::systems::hardware::arm;
+use crate::systems::instincts::arm::Going;
 
 /// Where the hand is to go: freely to the first place, then from one to the next without leaving the way between them.
 #[derive(Deserialize)]

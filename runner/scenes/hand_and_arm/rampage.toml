@@ -9,7 +9,7 @@ loose = true
 part = "runner/parts/kitchen/things.toml"
 
 [robot]
-systems = "arm_wild"
+systems = "arm_wild+picked+rough+physics=rough"
 
 [errand]
 words = "Wreck the kitchen: turn the table over, throw the chairs, and sweep the worktop."

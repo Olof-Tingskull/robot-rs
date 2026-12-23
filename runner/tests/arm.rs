@@ -62,7 +62,7 @@ fn in_three_ropes_it_swings_until_its_instinct_calms_it() {
 
 #[test]
 fn with_the_hand_on_it_the_palm_goes_where_it_is_sent_and_stands_still() {
-    let mut live = Live::open("hand_and_arm/from_above/round/egg").unwrap();
+    let mut live = Live::open("hand_and_arm/from_above/round/egg@arm_hand").unwrap();
     let palm = |live: &Live| -> [f64; 3] { serde_json::from_value(live.look("palm", None).unwrap()["body"]["at"].clone()).unwrap() };
     let to = [0.05, 0.03, 0.40];
     live.order(serde_json::from_value(json!({ "do": "go", "body": "palm", "to": to, "turn": null, "m_s": 0.15, "rad_s": 1.0 })).unwrap()).unwrap();

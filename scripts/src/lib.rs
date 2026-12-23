@@ -11,6 +11,7 @@ pub mod image;
 pub mod story;
 
 use std::fs;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use math::{Quat, Vec3};
@@ -106,10 +107,26 @@ pub struct Touch {
     pub force: [f64; 3],
 }
 
+/// What happened in a run, picture by picture, packed (gzip).
+pub const RUN: &str = "run.json.gz";
+
+pub fn pack(body: &[u8]) -> Vec<u8> {
+    let mut packed = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    packed.write_all(body).and_then(|()| packed.finish()).expect("writing to memory cannot fail")
+}
+
+/// What happened in a run, unpacked.
+pub fn unpacked(run_folder: &Path) -> Result<String, String> {
+    let (file, mut text) = (run_folder.join(RUN), String::new());
+    let packed = fs::File::open(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+    flate2::read::GzDecoder::new(packed).read_to_string(&mut text).map_err(|e| format!("{}: {e}", file.display()))?;
+    Ok(text)
+}
+
 impl Saved {
     pub fn load(run_folder: &Path) -> Result<Self, String> {
         let about: About = read(&run_folder.join("about.json"))?;
-        let run: Run = read(&run_folder.join("run.json"))?;
+        let run: Run = serde_json::from_str(&unpacked(run_folder)?).map_err(|e| format!("{}: {e}", run_folder.display()))?;
         let pictures = run.pictures.into_iter().map(|picture| picture.whole(&run.bodies)).collect();
         Ok(Self { task: about.task, errand: about.errand, bodies: run.bodies, pictures })
     }

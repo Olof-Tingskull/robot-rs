@@ -1,5 +1,6 @@
 # What is wrong with the motors, on purpose: `take -- hand_and_arm@arm_hand+drawn+late`. Several may be put together (`+late+weak`). What is
 # drawn by lot comes out the same each time; `+normal-2` is the second lot. The functions are never told. All GUESS: nothing is measured.
+# Only what motors that work do. Nothing breaks: no motor dies and no winch sticks (the owner, 2026-12-23).
 
 [late]                          # the orders come late: the wires, and the motors' own electronics
 late_ms = 10.0
@@ -27,6 +28,16 @@ fingers_deg = 1.0               # the thumb's and the fingers' own motors
 rope_mm = 1.0
 box_mm = 3.0
 
+[dead]                          # dead zone: told to go less than this, a motor does nothing
+dead_deg = 0.2
+dead_fingers_deg = 0.5
+dead_rope_mm = 0.5
+
+[wander]                        # it goes a little wrong by chance, now one way and now the other, at most:
+wander_deg = 0.2
+wander_fingers_deg = 0.5
+wander_rope_mm = 0.5
+
 # Everything at once, in three levels (the owner, 2026-12-23: within reason, and the robot is to manage it).
 
 [light]                         # a well built one: a quarter as bad as each by itself
@@ -43,6 +54,12 @@ fingers_deg = 0.25
 rope_mm = 0.25
 box_mm = 0.75
 eye_mm = 0.5
+dead_deg = 0.02
+dead_fingers_deg = 0.1
+dead_rope_mm = 0.1
+wander_deg = 0.02
+wander_fingers_deg = 0.1
+wander_rope_mm = 0.1
 
 [normal]                        # half as bad
 late_ms = 5.0
@@ -58,6 +75,12 @@ fingers_deg = 0.5
 rope_mm = 0.5
 box_mm = 1.5
 eye_mm = 1.0
+dead_deg = 0.05
+dead_fingers_deg = 0.25
+dead_rope_mm = 0.25
+wander_deg = 0.05
+wander_fingers_deg = 0.25
+wander_rope_mm = 0.25
 
 [rough]                         # as bad as each by itself, a little less late
 late_ms = 8.0
@@ -73,18 +96,12 @@ fingers_deg = 1.0
 rope_mm = 1.0
 box_mm = 3.0
 eye_mm = 2.0
+dead_deg = 0.2
+dead_fingers_deg = 0.5
+dead_rope_mm = 0.5
+wander_deg = 0.2
+wander_fingers_deg = 0.5
+wander_rope_mm = 0.5
 
 [eye]                           # the hand is seen beside where it is, at most:
 eye_mm = 2.0
-
-[dead_wrist]                    # a motor that dies in the middle of it: nothing holds the joint any more
-dead = "wrist_side"
-after_s = 12.0
-
-[dead_elbow]
-dead = "elbow"
-after_s = 12.0
-
-[stuck_winch]                   # a winch that stops where it is
-stuck = "rope_3"
-after_s = 12.0

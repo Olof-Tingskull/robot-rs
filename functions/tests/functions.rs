@@ -26,10 +26,10 @@ fn a_thing_is_taken_by_its_recipe_and_the_run_can_be_done_again() {
     let run = recipes::save(&recipes::take("hand/from_side/cylinders/can", &library, &[]).unwrap().0, &data).unwrap();
     assert_eq!(benchmarks::judge(&run).unwrap()[0].tag, "clean");
     let about: Value = serde_json::from_str(&fs::read_to_string(run.join("about.json")).unwrap()).unwrap();
-    assert_eq!(about["versions"], json!({ "function runner": 1, "hand3": 1, "instincts": 1, "physics": 1 }));
+    assert_eq!(about["versions"], json!({ "function runner": 1, "hand": 1, "instincts": 1, "physics": 1 }));
 
     let again = Live::again(&run).unwrap().save(None, &data).unwrap();
-    assert!(fs::read(run.join("run.json")).unwrap() == fs::read(again.join("run.json")).unwrap(), "not the same");
+    assert!(scripts::unpacked(&run).unwrap() == scripts::unpacked(&again).unwrap(), "not the same");
 }
 
 #[test]

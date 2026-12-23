@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sim_rs::{JointId, World};
 
+use crate::settings::{self, Luck};
 use crate::setup;
 
 /// The files, read when asked.
@@ -19,6 +20,8 @@ const FAULTS: &str = "runner/faults.toml";
 const STILL: (f64, f64) = (1.414, 0.035);
 /// The speed under which friction holds instead of slowing (rad/s).
 const CREEPS: f64 = 0.01;
+/// GUESS: so often what is off by chance has become something else (s).
+const WANDERS_S: f64 = 0.2;
 /// How fast a motor runs through its play (rad/s).
 const THROUGH_PLAY: f64 = 3.0;
 
@@ -76,9 +79,12 @@ struct Faults {
     rope_mm: f64,
     box_mm: f64,
     eye_mm: f64,
-    dead: Option<String>,
-    stuck: Option<String>,
-    after_s: f64,
+    dead_deg: f64,
+    dead_fingers_deg: f64,
+    dead_rope_mm: f64,
+    wander_deg: f64,
+    wander_fingers_deg: f64,
+    wander_rope_mm: f64,
 }
 
 /// One joint's motor as it is.
@@ -105,8 +111,7 @@ pub struct Motors {
     box_at: Vec3,
     eye_at: Vec3,
     fingers: BTreeMap<String, f64>,
-    dead: Option<usize>,
-    stuck: Option<usize>,
+    lot: u64,
 }
 
 /// What changes with them while the world lives.
@@ -115,6 +120,7 @@ pub struct Wear {
     t: f64,
     waiting: VecDeque<(Vec<f64>, [(f64, f64); JOINTS])>,
     gaps: [f64; JOINTS],
+    took: BTreeMap<usize, f64>,
     /// How far each joint's angle is from what the motors say, and the box from where it is seen.
     pub misread: [f64; JOINTS],
     pub misplaced: Vec3,
@@ -124,27 +130,18 @@ pub struct Wear {
     most: [f64; JOINTS],
 }
 
-/// The words after a robot's name: the hardware's version, and the faults with their lot.
-fn words(name: &str) -> impl Iterator<Item = (&str, u64)> {
-    name.split('+').skip(1).map(|word| word.rsplit_once('-').and_then(|(word, lot)| Some((word, lot.parse().ok()?))).unwrap_or((word, 1)))
-}
-
 fn builds() -> Result<Builds, String> {
     toml::from_str(&setup::text(&setup::part_file(BUILDS))?).map_err(|e| format!("{BUILDS}: {e}"))
 }
 
-/// The run's settings, from the words after the robot's name: which motors it has, and what is wrong with them. They go into the
-/// systems and change no system's version. Nothing said, nothing set.
-pub fn settings(name: &str) -> Result<Value, String> {
-    let builds = builds()?;
-    let mut set = serde_json::Map::new();
-    for (word, lot) in words(name) {
-        let kind = if builds.build.contains_key(word) { "motors" } else { "faults" };
-        let word = if lot == 1 { word.to_string() } else { format!("{word}, lot {lot}") };
-        let before = set.get(kind).and_then(Value::as_str).filter(|_| kind == "faults").map(|before| format!("{before} + "));
-        set.insert(kind.into(), (before.unwrap_or_default() + &word).into());
-    }
-    Ok(Value::Object(set))
+/// Whether it is the name of a choice of motors.
+pub fn is_build(word: &str) -> Result<bool, String> {
+    Ok(builds()?.build.contains_key(word))
+}
+
+/// The words that are about the motors, each with its lot.
+fn words(name: &str) -> impl Iterator<Item = (&str, u64)> {
+    settings::words(name).filter(|word| word.kind.is_none()).map(|word| (word.is, word.lot))
 }
 
 /// The robot's file with the motors that are said: how strong each is, and what the part it hangs on then weighs.
@@ -205,9 +202,6 @@ impl Motors {
             })
         });
         let drives = drives.collect::<Result<Vec<_>, String>>()?;
-        let place = |name: &Option<String>, among: &[String]| {
-            name.as_ref().map(|name| among.iter().position(|other| other == name).ok_or(format!("the robot has no '{name}'"))).transpose()
-        };
         let motors_usd: f64 = build.motors.values().filter_map(|name| builds.motor.get(name)).map(|motor| motor.usd).sum();
         Ok(Some(Self {
             words: build.words.clone(),
@@ -217,8 +211,7 @@ impl Motors {
             box_at: Vec3::new(luck.about(all.box_mm), luck.about(all.box_mm), luck.about(all.box_mm)) * 0.001,
             eye_at: Vec3::new(luck.about(all.eye_mm), luck.about(all.eye_mm), luck.about(all.eye_mm)) * 0.001,
             fingers: joints.iter().skip(JOINTS).map(|joint| (joint.clone(), luck.about(all.fingers_deg).to_radians())).collect(),
-            dead: place(&all.dead, joints)?,
-            stuck: place(&all.stuck, ropes)?,
+            lot,
             faults: all,
         }))
     }
@@ -235,14 +228,21 @@ impl Motors {
             wear.misread[k] = wear.gaps[k] + drive.zero;
         }
         (wear.misplaced, wear.misseen) = (self.box_at, self.eye_at);
-        let (mut ropes, motors) = wear.waiting[0].clone();
-        ropes.iter_mut().zip(&self.ropes).for_each(|(rope, off)| *rope += off);
+        let (mut ropes, mut motors) = wear.waiting[0].clone();
+        let faults = &self.faults;
+        for (k, (angle, _)) in motors.iter_mut().enumerate() {
+            *angle = wear.took(k, *angle, faults.dead_deg.to_radians()) + faults.wander_deg.to_radians() * self.wander(k, wear.t);
+        }
+        for (n, (rope, off)) in ropes.iter_mut().zip(&self.ropes).enumerate() {
+            let one = JOINTS + n;
+            *rope = wear.took(one, *rope, faults.dead_rope_mm / 1000.0) + off + faults.wander_rope_mm / 1000.0 * self.wander(one, wear.t);
+        }
         (ropes, motors)
     }
 
     /// Share of its speed a winch has left.
-    pub fn winds(&self, wear: &Wear, rope: usize) -> f64 {
-        if self.stuck == Some(rope) && wear.t >= self.faults.after_s { 0.0 } else { 1.0 - self.faults.winch }
+    pub fn winds(&self) -> f64 {
+        1.0 - self.faults.winch
     }
 
     /// What reaches the joint of what its motor was asked for (N·m). `brakes`: the drive's own damping, a part of what the motor gives.
@@ -251,12 +251,6 @@ impl Motors {
         let joint = &mut world.joints[id];
         let speed = joint.velocity;
         joint.damping = brakes + faults.friction * drive.rated / (speed.abs() + CREEPS);
-        if self.dead == Some(k) && wear.t >= faults.after_s {
-            // Only its gears still rub.
-            joint.damping = 0.05 * drive.rated / (speed.abs() + CREEPS);
-            joint.motor_effort = 0.0;
-            return;
-        }
         let most = between(&drive.gives, speed.abs());
         let uneven = faults.ripple * drive.rated * (faults.waves * joint.position + drive.phase).sin();
         let gives = ((asked - brakes * speed) * (1.0 - faults.weak) + uneven).clamp(-most, most);
@@ -275,8 +269,23 @@ impl Motors {
         1.0 - self.faults.strings
     }
 
-    pub fn misses(&self, motor: &str) -> f64 {
-        self.fingers.get(motor).copied().unwrap_or_default()
+    /// Where a finger's motor goes when it is told an angle.
+    pub fn finger(&self, wear: &mut Wear, motor: &str, to: f64) -> f64 {
+        let Some(nth) = self.fingers.keys().position(|name| name == motor) else { return to };
+        let (one, faults) = (JOINTS + self.ropes.len() + nth, &self.faults);
+        wear.took(one, to, faults.dead_fingers_deg.to_radians()) + self.fingers[motor] + faults.wander_fingers_deg.to_radians() * self.wander(one, wear.t)
+    }
+
+    /// How a motor is off just now, by chance, -1 to 1: it slides from one lot to the next.
+    fn wander(&self, one: usize, t: f64) -> f64 {
+        let n = (t / WANDERS_S).floor();
+        let lot = |n: u64| {
+            let mut luck = Luck((self.lot.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (one as u64 + 1).wrapping_mul(0xD6E8_FEB8_6659_FD93) ^ (n + 1).wrapping_mul(0xA24B_AED4_963E_E407)) | 1);
+            luck.about(1.0);
+            luck.about(1.0)
+        };
+        let (from, to) = (lot(n as u64), lot(n as u64 + 1));
+        from + (to - from) * (t / WANDERS_S - n)
     }
 
     /// How hard each motor had to work: as heating counts it, and at most, both as shares of what it bears.
@@ -290,6 +299,15 @@ impl Motors {
 }
 
 impl Wear {
+    /// What a motor goes by: what it was told, but a change smaller than its dead zone it does not take.
+    fn took(&mut self, one: usize, told: f64, dead: f64) -> f64 {
+        let took = self.took.entry(one).or_insert(told);
+        if (told - *took).abs() > dead {
+            *took = told;
+        }
+        *took
+    }
+
     fn works(&mut self, k: usize, nm: f64, speed: f64, dt: f64) {
         let hot = if speed.abs() < STILL.1 { STILL.0 * nm } else { nm };
         self.squares[k] += hot * hot * dt;
@@ -314,9 +332,12 @@ impl Faults {
             rope_mm: self.rope_mm + other.rope_mm,
             box_mm: self.box_mm + other.box_mm,
             eye_mm: self.eye_mm + other.eye_mm,
-            dead: other.dead.clone().or(self.dead.take()),
-            stuck: other.stuck.clone().or(self.stuck.take()),
-            after_s: self.after_s.max(other.after_s),
+            dead_deg: self.dead_deg + other.dead_deg,
+            dead_fingers_deg: self.dead_fingers_deg + other.dead_fingers_deg,
+            dead_rope_mm: self.dead_rope_mm + other.dead_rope_mm,
+            wander_deg: self.wander_deg + other.wander_deg,
+            wander_fingers_deg: self.wander_fingers_deg + other.wander_fingers_deg,
+            wander_rope_mm: self.wander_rope_mm + other.wander_rope_mm,
         };
     }
 }
@@ -331,17 +352,5 @@ fn between(curve: &[(f64, f64)], at: f64) -> f64 {
             from + (to - from) * (at - a) / (b - a)
         }
         None => 0.0,
-    }
-}
-
-struct Luck(u64);
-
-impl Luck {
-    /// Up to so much, to either side.
-    fn about(&mut self, most: f64) -> f64 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        most * (2.0 * (self.0 >> 11) as f64 / (1u64 << 53) as f64 - 1.0)
     }
 }

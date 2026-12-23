@@ -1,4 +1,4 @@
-//! The robot's hand as a system: its strings, its motors, and the palm that is carried from outside. It does as it is ordered,
+//! The robot's hand: its strings, its motors, and the palm that is carried from outside. It does as it is ordered,
 //! step after step, and what is ordered stays until it is ordered otherwise.
 //!
 //! Like the scene it is what the robot has to make do with: nothing changes it while the world lives. Here is also the place
@@ -9,12 +9,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use sim_rs::{BodyId, ModelInstance, Quat, Vec3, World};
 
 use super::motors::Motors;
-use super::{System, Version};
 use crate::{Part, State};
 
 pub struct Hand {
     pub motors: Option<Motors>,
-    pub version: Version,
 }
 
 /// All that the hand is told. The only way to it.
@@ -30,8 +28,8 @@ pub struct Orders {
     going: BTreeMap<BodyId, (Vec3, Quat, f64, f64)>,
 }
 
-impl System for Hand {
-    fn update(&mut self, state: &mut State, dt: f64) {
+impl Hand {
+    pub fn update(&mut self, state: &mut State, dt: f64) {
         let State { world, parts, orders, arm, .. } = state;
         for Part { model, .. } in parts {
             for string in &mut model.tendons {
@@ -44,7 +42,8 @@ impl System for Hand {
                 }
             }
             for (motor, &radians) in &orders.motors {
-                model.set_servo_target(motor, radians + self.motors.as_ref().map_or(0.0, |real| real.misses(motor)));
+                let real = self.motors.as_ref().zip(arm.as_mut());
+                model.set_servo_target(motor, real.map_or(radians, |(real, arm)| real.finger(&mut arm.wear, motor, radians)));
             }
             // On an arm all the motors get their turn at once, there.
             if arm.is_none() {
@@ -54,10 +53,6 @@ impl System for Hand {
         for (&body, &(to, turn, m_s, rad_s)) in &orders.going {
             move_body(world, body, to, turn, m_s, rad_s, dt);
         }
-    }
-
-    fn version(&self) -> Version {
-        self.version.clone()
     }
 }
 

@@ -1,6 +1,6 @@
 # The arm in eight ropes with the hand on it.
 
-run = ["instincts", "arm instincts", "hand", "arm", "physics"]   # in this order, every step
+run = ["instincts", "hardware", "physics"]   # in this order, every step
 hardware = "robot/config/arm_hand.toml"
 dt = 0.0005                     # the length of a step (s). At 0.001 a held thing creeps two to three times as far in the fingers: a fault of the sums, not of the hand (SIM 2026-12-23)
 iterations = 40                 # rounds the physics works out the forces in each step

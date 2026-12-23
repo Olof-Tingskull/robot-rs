@@ -15,7 +15,7 @@ use robot::arm::way::Way;
 
 use crate::record;
 use crate::systems::Version;
-use crate::systems::instincts::{Instinct, What};
+use crate::systems::instincts::hand::{Instinct, What};
 use crate::{Runner, Scene, State, Systems};
 
 mod arm;
@@ -199,7 +199,7 @@ impl Live {
             self.calls.push(written);
             return Ok(());
         }
-        let State { world, bodies, parts, orders, instincts, arm, going } = &mut self.runner.state;
+        let State { world, bodies, parts, orders, instincts, arm, going, .. } = &mut self.runner.state;
         match order {
             Order::Doing { what } => self.doing = what,
             Order::Pull { string, newtons } => orders.pull(parts, &string, newtons)?,
@@ -375,8 +375,8 @@ impl Live {
             "spin": exact(is.omega),
             "shape": format!("{:?}", world.shape(id)),
             "corners": corners,
-            "kg": if body.inv_mass > 0.0 { Some(1.0 / body.inv_mass) } else { None },
-            "friction": body.material.friction,
+            "kg": self.runner.state.thought_kg(id),
+            "friction": self.runner.state.thought_friction(id),
             "touches": touches,
         })
     }

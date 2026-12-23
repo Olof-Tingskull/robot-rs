@@ -1,5 +1,7 @@
 # robot-rs
 
+Where it is going: `VISION.md`.
+
 - `simulation/`: the physics. Knows nothing about the robot. Its interface is `simulation/src/api.rs`.
 - `robot/`: the robot's own code: plans a grip and closes by feel. Cannot reach the simulation. Its interface is `robot/src/hand.rs`.
 - `runner/`: puts a world together, runs it, and saves the run. Start in `runner/src/lib.rs`.
@@ -22,7 +24,7 @@
   worktop, the floor), and z = 0 is there.
 - **Systems** (`runner/systems`) say what runs in the scene: nothing, the physics, the hand and its instincts; and what the
   robot is made of (`hardware`). Each name in them is a file in `runner/src/systems`, and every one must say its version.
-- A **run** is a scene with some systems: `data/<scene>/<when>_<systems>/`, with what happened (`run.json`), what ran
+- A **run** is a scene with some systems: `data/<scene>/<when>_<systems>/`, with what happened (`run.json.gz`), what ran
   (`about.json`), and copies of the files it was set up from.
 - A **benchmark** (`scripts/src/benchmarks`, its limits in a file beside it) reads a saved run and puts a tag on it.
   Two: `grip` for the hand, `errand` for the arm. The runner lets the benchmarks read every run when it is saved.
@@ -42,8 +44,8 @@ cargo test --release
 | | what it is | may look at | may change | changed while a world lives |
 |---|---|---|---|---|
 | the physics, the scene | what is given | | | no |
-| `hand` | the robot's hand, as it is built | | the world, by its strings and motors | no |
-| `instincts` | what the robot does by itself, all the time ("keep it pressed") | everything | only what the hand is told | no: a new version |
+| `hardware` | the robot as it is built: an arm with a hand, an arm, or a hand | | the world, by its strings, motors and winches | no |
+| `instincts` | what the robot does by itself, all the time ("keep it pressed") | everything | only what the hardware is told | no: a new version |
 | functions | open, squeeze, lift; they call each other | everything | only what the hand is told, and which instincts are on | yes |
 
 The first three are systems in Rust, each with a version, and so is what runs the functions. The functions are its content: a changed
@@ -69,7 +71,7 @@ running into anything, not about fingers.
 
 - `robot/src/arm/` is what it can work out by itself: how long each rope must be, where the arm can hang without tipping (`ropes.rs`), and a
   way for box and joints that touches nothing (`way.rs`). It is handed what stands in the room and knows nothing of the simulation.
-- Its instincts (`runner/src/systems/steady.rs`) damp the swinging and wait until it hangs still.
+- Its instincts (`runner/src/systems/instincts/arm.rs`) damp the swinging and wait until it hangs still.
 - Its functions are in `functions/library/arm`: take, put, open, shut, go to.
 
 ```bash
@@ -96,8 +98,8 @@ cargo run --release --bin take -- arm/mug@arm_real+drawn+late unsaved
 ```
 
 `robot/config/builds.toml` has the versions of the hardware (each motor's strength at each speed, weight, price), `runner/faults.toml` the faults: late orders,
-weak motors, friction, play, uneven turning, angles read wrong, ropes of the wrong length, a motor that dies, a winch that sticks. `runner/src/systems/motors.rs`
-does them. They are the run's settings (`settings` in `about.json`, with the faults' sizes under `motors`): they go into the systems and give no system a new
+weak motors, friction, play, uneven turning, angles read wrong, ropes of the wrong length, a dead zone, a little wrong by chance. Nothing breaks. `runner/src/systems/hardware/motors.rs`
+does them. `+physics=rough` (`runner/physics.toml`, `runner/src/unlike.rs`) makes weights, friction and the fingertips' skin other than the robot thinks. They are the run's settings (`settings` in `about.json`, with the faults' sizes under `motors`): they go into the systems and give no system a new
 version. The run then says how hard each motor worked, in percent of what it bears for ever and of its most. The functions are never told what is wrong.
 Left out: the motors' own rotors, how the heat goes away, a voltage that drops.
 

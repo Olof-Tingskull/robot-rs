@@ -99,7 +99,7 @@ fn a_run_is_saved_whole_and_two_at_once_do_not_mix() {
     let b = record::run_and_save(&scene, &systems, &data).unwrap();
     assert_ne!(a, b);
     let read = |f: &str| std::fs::read_to_string(a.join(f)).unwrap();
-    let run: serde_json::Value = serde_json::from_str(&read("run.json")).unwrap();
+    let run: serde_json::Value = serde_json::from_str(&scripts::unpacked(&a).unwrap()).unwrap();
     let pictures = run["pictures"].as_array().unwrap();
     assert_eq!(pictures.last().unwrap()["t"], 8.0);
     assert_eq!(pictures[0]["bodies"].as_array().unwrap().len(), run["bodies"].as_array().unwrap().len());
@@ -165,13 +165,13 @@ fn the_benchmark_tags_a_saved_run() {
     assert!(told.contains("Lift") && told.contains("thumb_3"), "{told}");
 
     // The same run, but with the thing left lying where it was all the time: no grip.
-    let mut saved: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(run.join("run.json")).unwrap()).unwrap();
+    let mut saved: serde_json::Value = serde_json::from_str(&scripts::unpacked(&run).unwrap()).unwrap();
     let can = saved["bodies"].as_array().unwrap().iter().position(|b| b["name"] == "can").unwrap();
     let first = saved["pictures"][0]["bodies"][can].clone();
     for picture in saved["pictures"].as_array_mut().unwrap() {
         picture["bodies"][can] = first.clone();
     }
-    std::fs::write(run.join("run.json"), saved.to_string()).unwrap();
+    std::fs::write(run.join(scripts::RUN), scripts::pack(saved.to_string().as_bytes())).unwrap();
     assert_eq!(benchmarks::judge(&run).unwrap()[0].tag, "no grip");
 }
 
@@ -188,9 +188,26 @@ fn settings_change_no_version() {
         let runner = Runner::new(&Scene::load("arm/mug").unwrap(), &Systems::load(systems).unwrap()).unwrap();
         runner.systems.iter().map(|system| system.version()).map(|version| (version.name, version.made_of)).collect::<Vec<_>>()
     };
-    assert!(of("arm_real") == of("arm_real+lean+rough-2"));
-    let set = runner::systems::motors::settings("arm_real+lean+late+play-2").unwrap();
-    assert_eq!(set, serde_json::json!({ "motors": "lean", "faults": "late + play, lot 2" }));
+    assert!(of("arm_real") == of("arm_real+lean+rough-2+physics=rough"));
+    let set = runner::settings::settings("arm_real+lean+late+play-2+physics=light").unwrap();
+    assert_eq!(set, serde_json::json!({ "motors": "lean", "faults": "late + play, lot 2", "physics": "light" }));
+}
+
+#[test]
+fn the_world_is_unlike_what_the_robot_thinks_of_it() {
+    let of = |name: &str| {
+        let live = runner::live::Live::open(&format!("arm/mug@{name}")).unwrap();
+        let state = &live.runner.state;
+        let id = state.bodies["mug_1"];
+        (state.world.bodies[id].mass(), state.world.bodies[id].material.friction, state.thought_kg(id).unwrap(), state.thought_friction(id))
+    };
+    let (as_said, rough) = (of("arm_real"), of("arm_real+physics=rough"));
+    let near = |a: f64, b: f64, most: f64| a != b && (a / b - 1.0).abs() <= most;
+    assert!(near(rough.0, as_said.0, 0.2) && near(rough.1, as_said.1, 0.3), "{rough:?} {as_said:?}");
+    assert!((rough.2 - as_said.0).abs() < 1e-12 && rough.3 == as_said.1);
+    assert_eq!(rough, of("arm_real+physics=rough"));
+    assert!(rough != of("arm_real+physics=rough-2"));
+    assert!(runner::live::Live::open("arm/mug@arm_real+physics=nonsense").is_err());
 }
 
 #[test]
@@ -208,21 +225,18 @@ fn other_motors_are_as_strong_and_as_heavy_as_they_are() {
 }
 
 #[test]
-fn a_motor_that_dies_lets_go_and_a_word_nobody_knows_is_wrong() {
-    // Told to bend after 12 seconds, when it is dead.
-    let elbow = |name: &str| {
-        let mut live = runner::live::Live::open(&format!("arm/mug@{name}")).unwrap();
-        let posture = |live: &runner::live::Live| runner::systems::arm::posture(&live.runner.state).unwrap().0;
-        live.run(12.1);
-        let hangs = posture(&live);
-        let mut bent = hangs;
-        bent.joints[3] += 0.5;
-        let way = robot::arm::way::Way { every_s: 2.0, postures: vec![hangs, bent] };
-        live.order(runner::live::Order::Follow { way }).unwrap();
-        live.run(4.0);
-        posture(&live).joints[3] - hangs.joints[3]
+fn a_motor_does_nothing_in_its_dead_zone_and_goes_a_little_wrong_by_chance() {
+    use runner::systems::hardware::motors::{Motors, Wear};
+    let joints = ["turn", "shoulder", "upper_twist", "elbow", "fore_twist", "wrist_bend", "wrist_side"].map(String::from);
+    let goes = |name: &str, told: &[f64]| {
+        let (real, mut wear) = (Motors::load(name, &joints, &[]).unwrap().unwrap(), Wear::default());
+        told.iter().map(|degrees| real.reached(&mut wear, &[], [(degrees.to_radians(), 0.0); 7], 0.1).1[3].0.to_degrees()).collect::<Vec<_>>()
     };
-    let (well, dead) = (elbow("arm_real+drawn"), elbow("arm_real+drawn+dead_elbow"));
-    assert!((well - 0.5).abs() < 0.02 && dead.abs() < 0.1, "{well} {dead}");
+    let near = |is: Vec<f64>, to: [f64; 3], most: f64| is.iter().zip(to).all(|(is, to)| (is - to).abs() <= most);
+    assert!(near(goes("arm_real+dead", &[1.0, 1.05, 1.3]), [1.0, 1.0, 1.3], 1e-9));
+    let told = [1.0, 1.0, 1.0];
+    let wrong = goes("arm_real+wander", &told);
+    assert!(near(wrong.clone(), told, 0.2) && wrong[0] != wrong[1], "{wrong:?}");
+    assert_eq!(wrong, goes("arm_real+wander", &told));
     assert!(runner::live::Live::open("arm/mug@arm_real+nonsense").is_err());
 }

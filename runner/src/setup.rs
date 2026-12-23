@@ -174,7 +174,7 @@ impl Scene {
     /// Where the robot stands: the arm hangs where it hangs in the kitchen.
     pub fn robot_place(&self, systems: &Systems) -> Result<Place, String> {
         let robot = self.robot.as_ref().ok_or("this scene does not say where a robot stands: [robot]")?;
-        if systems.run.iter().any(|name| name == "arm") { self.kitchen() } else { Ok(robot.place()) }
+        if systems.has_arm()? { self.kitchen() } else { Ok(robot.place()) }
     }
 
     /// The systems that run when somebody steers. A scene without a robot of its own is the hand's.
@@ -251,10 +251,17 @@ impl Systems {
         Ok(Self { file: file.clone(), name: name.into(), ..read(&file)? })
     }
 
+    /// Whether the robot hangs in ropes: its file says so.
+    pub fn has_arm(&self) -> Result<bool, String> {
+        let Some(hardware) = &self.hardware else { return Ok(false) };
+        let robot: toml::Table = robot_text(&part_file(hardware))?.parse().map_err(|e| format!("{hardware}: {e}"))?;
+        Ok(robot.contains_key("arm"))
+    }
+
     /// What the robot is made of, with the motors its name says.
     pub fn robot_text(&self) -> Result<String, String> {
         let file = part_file(self.hardware.as_ref().ok_or("it has to be said what the robot is made of: hardware")?);
-        crate::systems::motors::put_in(robot_text(&file)?, &self.name)
+        crate::systems::hardware::motors::put_in(robot_text(&file)?, &self.name)
     }
 }
 

@@ -1,4 +1,4 @@
-//! The arm that hangs in ropes, as a system: its winches, its motors, and the hand that holds what it touches. It does as it is
+//! The arm that hangs in ropes: its winches, its motors, and the hand that holds what it touches. It does as it is
 //! ordered, step after step, and what is ordered stays until it is ordered otherwise. (`robot/config/arm.toml` is what it is
 //! made of.)
 
@@ -8,14 +8,12 @@ use robot::arm::{Arm as Body, Held, JOINTS, Posture};
 use sim_rs::{BodyId, Joint, JointId, JointKind, Shape, World};
 
 use super::motors::{Motors, Wear};
-use super::{System, Version};
 use crate::{Names, State};
 
 pub struct Arm {
     pub body: Body,
     /// Its motors as they are, if they are not just as good as they are asked to be.
     pub motors: Option<Motors>,
-    pub version: Version,
 }
 
 /// All that the arm is told, and what it holds.
@@ -46,16 +44,16 @@ pub struct Hold {
 /// This many steps of too hard a pull, and it slips.
 const SLIPS_AFTER: usize = 50;
 
-impl System for Arm {
-    fn update(&mut self, state: &mut State, dt: f64) {
+impl Arm {
+    pub fn update(&mut self, state: &mut State, dt: f64) {
         let State { world, bodies, parts, arm, .. } = state;
         let (Some(orders), Some(part)) = (arm, parts.iter_mut().find(|part| part.is_robot)) else { return };
         let (ropes, motors) = match &self.motors {
             Some(real) => real.reached(&mut orders.wear, &orders.ropes, orders.motors, dt),
             None => (orders.ropes.clone(), orders.motors),
         };
-        for (n, (rope, to)) in part.model.cable_ids.iter().zip(&ropes).enumerate() {
-            let most = self.body.limits.winch_m_s * dt * self.motors.as_ref().map_or(1.0, |real| real.winds(&orders.wear, n));
+        for (rope, to) in part.model.cable_ids.iter().zip(&ropes) {
+            let most = self.body.limits.winch_m_s * dt * self.motors.as_ref().map_or(1.0, |real| real.winds());
             let rope = &mut world.cables[*rope];
             rope.rest_length += (to - rope.rest_length).clamp(-most, most);
         }
@@ -90,11 +88,7 @@ impl System for Arm {
         }
     }
 
-    fn version(&self) -> Version {
-        self.version.clone()
-    }
-
-    fn told(&self, state: &State) -> Option<serde_json::Value> {
+    pub fn told(&self, state: &State) -> Option<serde_json::Value> {
         Some(self.motors.as_ref()?.told(&state.arm.as_ref()?.wear))
     }
 }
@@ -174,7 +168,7 @@ pub fn held(arm: &Body, state: &State) -> Option<Held> {
     let solid = solid_of(&state.world, id, name, name)?;
     let from_hand = |at: Vec3| arm.hand + hand.quat.conj().rotate(at - hand.pos);
     const APART_M: f64 = 0.045;
-    Some(Held { name: name.clone(), kg: thing.mass(), middle: from_hand(thing.pos), points: solid.points(APART_M).into_iter().map(from_hand).collect() })
+    Some(Held { name: name.clone(), kg: state.thought_kg(id)?, middle: from_hand(thing.pos), points: solid.points(APART_M).into_iter().map(from_hand).collect() })
 }
 
 /// What goes with the hand: what the ball holds on to, or what both the thumb and a finger press and nothing else carries.

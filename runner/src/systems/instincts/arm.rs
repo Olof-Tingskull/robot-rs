@@ -8,7 +8,7 @@
 //! - it **pushes harder** where a joint hangs behind: so it feels what the hand carries, without being told
 //! - it **follows its way**: posture after posture, and waits if it falls behind
 //!
-//! They look at everything and order nothing but the arm.
+//! They order nothing but the arm.
 
 use math::{Quat, Vec3};
 use robot::arm::calm::{self, Gains};
@@ -16,9 +16,8 @@ use robot::arm::reach::{Aim, reach};
 use robot::arm::way::Way;
 use robot::arm::{Arm as Body, JOINTS, Posture, ropes, vec3};
 
-use super::arm::{held, lengths, posture, seen};
-use super::{System, Version};
-use crate::{State, built_from};
+use crate::State;
+use crate::systems::hardware::arm::{held, lengths, posture, seen};
 
 pub struct Steady {
     body: Body,
@@ -90,24 +89,18 @@ impl Going {
     }
 }
 
-impl System for Steady {
-    fn update(&mut self, state: &mut State, dt: f64) {
+impl Steady {
+    pub fn new(body: Body) -> Self {
+        Self { level: Body { leans: false, ..body.clone() }, body }
+    }
+
+    pub fn update(&mut self, state: &mut State, dt: f64) {
         let Some(mut going) = state.going.take() else { return };
         if going.steps % (EVERY_S / dt).round().max(1.0) as usize == 0 {
             self.act(state, &mut going, dt);
         }
         going.steps += 1;
         state.going = Some(going);
-    }
-
-    fn version(&self) -> Version {
-        Version::of("arm instincts", built_from!["runner/src/systems/steady.rs", "robot/src/arm/ropes.rs", "robot/src/arm/calm.rs", "robot/src/arm/reach.rs", "robot/src/arm/mod.rs"])
-    }
-}
-
-impl Steady {
-    pub fn new(body: Body) -> Self {
-        Self { level: Body { leans: false, ..body.clone() }, body }
     }
 
     fn act(&mut self, state: &mut State, going: &mut Going, dt: f64) {

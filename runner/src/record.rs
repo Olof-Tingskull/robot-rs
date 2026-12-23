@@ -3,7 +3,7 @@
 //! ```text
 //! data/<scene>/<when>_<systems>/
 //!   about.json      what ran, when, with which version of each system
-//!   run.json        what happened, picture by picture
+//!   run.json.gz     what happened, picture by picture, packed
 //!   scene.toml, systems.toml, parts/      copies of the files it was set up from
 //!   benchmarks/     what each benchmark said of it, put there afterwards
 //! ```
@@ -59,7 +59,7 @@ pub fn save(
     let joints: Vec<&String> = runner.state.parts.iter().flat_map(|p| &p.model.joint_names).collect();
     let about = json!({
         "systems": stem(systems),
-        "settings": crate::systems::motors::settings(&systems.name)?,
+        "settings": crate::settings::settings(&systems.name)?,
         "run": systems.run,
         "brain": systems.brain,
         "when": says("date", &["+%Y-%m-%d %H:%M:%S"]),
@@ -72,7 +72,7 @@ pub fn save(
         "took_s": number(took_s),
     });
     let folder = new_folder(&data.join(&scene.name), &stem(systems))?;
-    write(&folder.join("run.json"), json!({ "bodies": bodies, "joints": joints, "pictures": pictures }).to_string())?;
+    write(&folder.join(scripts::RUN), scripts::pack(json!({ "bodies": bodies, "joints": joints, "pictures": pictures }).to_string().as_bytes()))?;
     copy(&scene.file, &folder.join("scene.toml"))?;
     copy(&systems.file, &folder.join("systems.toml"))?;
     for part in runner.state.parts.iter().map(|p| &p.file) {
@@ -245,7 +245,7 @@ pub fn stem(systems: &Systems) -> String {
     systems.name.clone()
 }
 
-fn write(file: &Path, text: String) -> Result<(), String> {
+fn write(file: &Path, text: impl AsRef<[u8]>) -> Result<(), String> {
     fs::write(file, text).map_err(|e| format!("{}: {e}", file.display()))
 }
 

@@ -1,17 +1,11 @@
-//! The robot's instincts: what it does by itself, all the time, without being told each time. A function switches one on or off;
-//! then it goes on by itself while the functions do other things.
-//!
-//! An instinct may look at everything, and can do nothing but order the hand. To add one: a case in `Instinct`, and what it
-//! does in `step`. It is then a new version of the instincts, and touches every thing the robot can do.
+//! The hand's instincts. A function switches one on or off; then it goes on by itself while the functions do other things.
+//! To add one: a case in `Instinct`, and what it does in `step`.
 
 use serde::{Deserialize, Serialize};
 use sim_rs::World;
 
-use super::hand::Orders;
-use super::{System, Version};
-use crate::{Part, State, built_from};
-
-pub struct Instincts;
+use crate::systems::hardware::hand::Orders;
+use crate::{Part, State};
 
 /// How often they act (s).
 const EVERY_S: f64 = 0.02;
@@ -59,22 +53,17 @@ pub enum What {
     Turn,
 }
 
-impl System for Instincts {
-    fn update(&mut self, state: &mut State, dt: f64) {
-        let mut on = std::mem::take(&mut state.instincts);
-        let every = (EVERY_S / dt).round().max(1.0) as usize;
-        for one in &mut on.0 {
-            if one.steps % every == 0 {
-                one.step(&state.world, &state.parts, &state.bodies, &mut state.orders, dt);
-            }
-            one.steps += 1;
+/// Those that are on get their turn.
+pub fn update(state: &mut State, dt: f64) {
+    let mut on = std::mem::take(&mut state.instincts);
+    let every = (EVERY_S / dt).round().max(1.0) as usize;
+    for one in &mut on.0 {
+        if one.steps % every == 0 {
+            one.step(&state.world, &state.parts, &state.bodies, &mut state.orders, dt);
         }
-        state.instincts = on;
+        one.steps += 1;
     }
-
-    fn version(&self) -> Version {
-        Version::of("instincts", built_from!["runner/src/systems/instincts.rs"])
-    }
+    state.instincts = on;
 }
 
 impl Active {

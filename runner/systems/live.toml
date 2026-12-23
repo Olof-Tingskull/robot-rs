@@ -1,6 +1,6 @@
 # The robot's hand, its instincts and the physics, with nobody deciding: for functions to steer, piece by piece.
 
-run = ["instincts", "hand", "physics"]      # in this order, every step
+run = ["instincts", "hardware", "physics"]      # in this order, every step
 hardware = "robot/config/hand3.toml"
 dt = 0.001                      # the length of a step (s)
 iterations = 36                 # rounds the physics works out the forces in each step

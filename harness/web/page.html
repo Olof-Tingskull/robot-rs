@@ -417,20 +417,18 @@ const dot = (tag, title) => Object.assign(make("span", "", "dot " + tagKind(tag)
 // ---- The chosen scene's runs ----
 const SHOWN = 5;                       // so many of the newest runs, the rest folded away
 const stem = path => path.split("/").at(-1).split(".")[0];
-function ran({ about, hardware, calls }) {    // what steered the hand, and what else ran, each with its version if it was saved
-  const { brain, systems, run, versions } = about;
-  const named = (name, words) => words + (versions?.[name] ? " v" + versions[name] : "");
-  const steers = brain ? named("brain " + brain, "built-in brain") : versions?.functions || versions?.["function runner"] ? named("function runner", "function runner") : systems !== "live" && !calls ? "nothing steers" : named("script", "script");
-  const hand = hardware && stem(hardware);
-  const rest = [...run.filter(name => name !== "robot" && name !== "hand"), hand && (run.includes("hand") ? hand : "robot " + hand)].filter(Boolean);
-  return { steers, rest: rest.map(name => named(name, name)).join(", ") };
+function ran(about, calls) {    // every system that ran, each with its version
+  const last = ["instincts", "arm with hand", "arm", "hand", "physics"], names = Object.keys(about.versions ?? {});
+  names.sort((a, b) => last.indexOf(a) - last.indexOf(b));      // what steers is not among them, and comes first
+  const steers = about.brain || calls || !about.run.length ? [] : ["nothing steers"];
+  return [...steers, ...names.map(name => `${name} v${about.versions[name]}`)].join(", ");
 }
 function showRuns() {
   const { scene, run } = chosen();
   $("why").replaceChildren();
   if (!scene) return $("runs").replaceChildren();
   const cards = scene.runs.map(r => {
-    const card = make("button", "", "run" + (r === run ? " on" : "")), { steers, rest } = ran(r);
+    const card = make("button", "", "run" + (r === run ? " on" : ""));
     card.append(make("b", friendly(r.about.when)));
     for (const { tag } of Object.values(r.benchmarks)) {
       const word = make("span", "", "tag");
@@ -440,7 +438,7 @@ function showRuns() {
     const settings = Object.entries(r.about.settings ?? {}).map(([what, is]) => `${what}: ${is}`).join(" · ");
     if (r.about.gave_up) card.append(make("span", "gave up", "tag"));
     if (settings) card.append(make("span", settings));
-    card.append(make("small", [steers, rest].filter(Boolean).join(", ")));
+    card.append(make("small", ran(r.about, r.calls)));
     card.title = [r.about.when, r.about.code && "code " + r.about.code, !r.about.versions && "versions not saved"].filter(Boolean).join(", ");
     card.onclick = () => choose(scene, r);
     return card;

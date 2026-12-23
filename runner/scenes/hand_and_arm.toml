@@ -3,7 +3,7 @@
 
 like = "hand"
 only = ["from_above", "from_side"]
-robot = "arm_hand"
+robot = "arm_hand+picked+rough+physics=rough"     # the owner, 2026-12-23: the motors with one of them cheaper, and every fault at once at the hardest level
 
 [trips]                         # from where in the kitchen to where the whole robot moves them
 "from_above/boxes" = ["table", "worktop_end"]
