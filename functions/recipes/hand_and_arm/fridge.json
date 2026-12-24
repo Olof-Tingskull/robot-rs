@@ -1,0 +1,12 @@
+[
+  ["hook_open", {"door": "fridge_door"}],
+  ["open_wide", {}],
+  ["come_in", {}],
+  ["lean_against", {}],
+  ["wrap", {}],
+  ["lift", {}],
+  ["carry", {}],
+  ["put_down", {}],
+  ["let_go", {}],
+  ["draw_back", {}]
+]

@@ -139,9 +139,9 @@ fn a_folder_of_scenes_gives_all_scenes_in_it() {
     assert_eq!(all.len(), 49);
     assert!(all.contains(&"hand/from_side/cylinders/can".to_string()));
     assert_eq!(Scene::names_in("physics/tower"), ["physics/tower"]);
-    // The whole robot does the hand's scenes once more, and has one of its own.
+    // The whole robot does the hand's scenes once more, and has two of its own: the rampage and the fridge.
     let whole = Scene::names_in("hand_and_arm");
-    assert_eq!(whole.len(), 45);
+    assert_eq!(whole.len(), 46);
     assert!(whole.contains(&"hand_and_arm/rampage".to_string()));
     for name in all.into_iter().filter(|name| !name.contains("from_edge")) { // the built-in brain takes nothing from the edge
         Runner::new(&Scene::load(&name).unwrap(), &Systems::load("robot_instinct").unwrap()).unwrap();

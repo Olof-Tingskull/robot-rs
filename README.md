@@ -1,5 +1,9 @@
 # robot-rs
 
+![The robot wrecks a simulated kitchen: it sweeps the table, turns it over, throws the chairs and a mug, and sweeps the worktop](docs/rampage.gif)
+
+*The rampage, just for fun, in the simulation, at three times the speed. Its motors and the physics are wrong on purpose.*
+
 **A kitchen robot at home, built in simulation first.** It hangs in ropes from the ceiling, with one arm and one hand, and does the ordinary things: fetches the milk, sets
 the table, puts things away. When it does them in the simulation, with room to spare, it is built for real.
 

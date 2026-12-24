@@ -77,4 +77,9 @@ No way was found, or the arm did not get there.
 - `from_side/cylinders/salt_shaker`: the arm would not get there: wrist_bend against table
 - `from_side/round/grapefruit`: the arm would not get there: wrist_bend against table
 
-The rampage: the ropes cannot carry it there.
+The two scenes that are not among the things (the functions steer, one try each):
+
+- **The fridge** (the door opened with the fingers as a hook, the can from the table onto its shelf): clean with nothing wrong. With every fault at the hardest level the can
+  arrives and stands, but was pushed 6 mm before the lift, so not clean.
+- **The rampage**: goes all the way through with two lots of the hardest faults (`rough`, `rough-2`), stops at the first chair with a third (`rough-3`) and with nothing
+  wrong. The hand's motors are at their most when it holds a chair, and sometimes drop it before the throw.

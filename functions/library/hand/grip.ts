@@ -33,9 +33,9 @@ export interface Grip {
 /** How far the two strings of the fingers are wound (0 open, 1 closed), and the thumb's two motors (degrees). */
 export interface Hand { base: number; tips: number; thumb: number; swing: number }
 
-/** Measures the thing that is to be taken. The grip is what every other function is given. */
-export function measure(): Grip {
-  const { take: thing, from, move } = world.task(), body = world.body(thing), { at, turn, shape } = body;
+/** Measures the thing that is to be taken, the scene's own if no other is said. The grip is what every other function is given. */
+export function measure({ take: thing, from, move }: { take: string; from: Grip["from"]; move: Vector } = world.task()): Grip {
+  const body = world.body(thing), { at, turn, shape } = body;
   const corners = body.corners!;
   const middle = times(corners.reduce(plus), 1 / 8), high = Math.max(...corners.map(c => c[2]));
   const round = /^(Sphere|Ellipsoid)/.test(shape) || shape.startsWith("Cylinder") && Math.abs(turn[1]) + Math.abs(turn[2]) > 0.1;

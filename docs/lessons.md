@@ -28,8 +28,13 @@
 - **Sharp starts set the box swinging**, and in three ropes a pendulum is not stopped by pulling harder but by letting rope out and in.
 - **Plan from where the hand is**, not from where it was sent.
 - **While it holds a door the arm is tied to it**, and has to go on from the posture it has.
-- **An errand that goes well only once in a while**: the plates and the evening hang on a narrow way past an open cupboard door. The rampage is one run that was
-  searched for. Change the robot, and their calls may have to be found again.
+- **An errand that goes well only once in a while**: the plates and the evening hang on a narrow way past an open cupboard door. Change
+  the robot, and their calls may have to be found again.
+- **A flowing motion is flung, not sent piece by piece** (`functions/library/take/rough.ts`): the arm goes through a few postures in one curve, and the next piece begins
+  in the speed the arm already has. What made the rampage jerk was that every piece ended at rest and waited for the arm to hang still.
+- **Do not grip what can be hooked or pushed.** The table goes over with the hand as a hook under its edge, pressed a few centimetres in towards it; the fridge opens with
+  straight fingers behind the handle, the hand turning round with the door (if it lags, the fingers wedge between handle and door).
+- **A chair held by its back slips if the swing is hard**: what breaks the grip is turning it and changing direction, not the speed. A long, even swing throws it further.
 
 ## Motors that are a little wrong
 

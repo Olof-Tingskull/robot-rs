@@ -17,8 +17,8 @@ every task is about one of them:
 - The 44 things carried across the kitchen by the arm with the hand (`take -- hand_and_arm`: the functions steer, the chosen motors, every motor fault and the physics at the
   hardest level, one try each, the things' places known exactly): **9 of 44 clean**. With motors that were a little less wrong it was 11, and 27 before the motors had a
   dead zone and went a little wrong by chance.
-- How each went: `docs/results.md`. The folder has a 45th scene, the rampage, which is not one of the things.
-- Not working: the errand with the plates, the pot, and the rampage (no way is found).
+- How each went: `docs/results.md`. The folder has two more scenes, which are not among the things: the rampage and the fridge.
+- Not working: the errand with the plates, and the pot.
 - Good enough for now (the owner): the grips are made better later. Next is reality and the mirror, `docs/reality-and-mirror.md`; the rest in `README.md`, "What comes next".
 
 ## The rules
@@ -53,6 +53,6 @@ every task is about one of them:
 
 ## Leave alone
 
-- This repository is public. No films, pictures or recordings from the home, and nothing private. `data/` stays out of git; `data/talks` are the conversations, not to be thrown away.
+- This repository is public. No films, pictures or recordings from the home (a film of the simulation is fine: `docs/rampage.gif`), and nothing private. `data/` stays out of git; `data/talks` are the conversations, not to be thrown away.
 - Commit and push only when asked.
 - Download nothing without asking, but do ask for an ordinary tool rather than build one.

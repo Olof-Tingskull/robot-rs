@@ -1,0 +1,18 @@
+# The can from the table into the fridge. The door is opened as a person does with full hands: the fingers behind the handle as a hook, and
+# a pull. It is not gripped, and is left open.
+
+seconds = 8.0
+gravity = [0.0, 0.0, -9.81]
+on = "table"
+
+[task]
+take = "can"
+from = "side"
+move = [-1.96, 1.45, 0.05]      # to the fridge's lowest shelf, 13 cm in from its front
+opens = ["fridge_door"]
+
+[[add]]
+part = "runner/parts/things/can.toml"
+
+[robot]
+systems = "arm_hand+picked+rough+physics=rough"

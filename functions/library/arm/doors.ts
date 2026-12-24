@@ -6,7 +6,7 @@ import { leave_it, hold_on, let_loose, pointing } from "./holding.ts";
 const HAND = 0.04, GAP = 0.002, OFF = 0.09;
 
 /** The handle's bar: its middle, which way it runs, how thick, and which way is out from the door. */
-function handle_of(door: string) {
+export function handle_of(door: string) {
   const bar = world.body(`${door}/handle`), corners = bar.corners ?? [];
   const sides = [1, 2, 4].map((k) => minus(corners[k], corners[0])).toSorted((a, b) => length(b) - length(a));
   const along = times(sides[0], 1 / length(sides[0])), stand = world.body(`${door}/stand_1`);

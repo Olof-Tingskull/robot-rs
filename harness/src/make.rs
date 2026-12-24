@@ -98,7 +98,7 @@ fn scene(wish: &Wish) -> Result<Scene, String> {
         on: wish.on.clone(),
         loose: false,
         errand: None,
-        task: Some(Task { take: wish.take.clone(), from: wish.from.clone(), r#move: [0.0; 3] }),
+        task: Some(Task { take: wish.take.clone(), from: wish.from.clone(), r#move: [0.0; 3], opens: Vec::new() }),
         robot: Some(Robot::hand([0.0, 0.0, 1.0], [0.0; 4])), // out of the way, until it is known how big the thing is
         add,
         name: "mine".into(),

@@ -53,6 +53,9 @@ pub struct Task {
     #[serde(default)]
     pub from: String,
     pub r#move: [f64; 3],
+    /// Doors that are opened on the way, and so may be moved.
+    #[serde(default)]
+    pub opens: Vec<String>,
 }
 
 #[derive(Deserialize)]

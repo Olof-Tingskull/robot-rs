@@ -76,8 +76,9 @@ pub fn judge(run: &Saved) -> Result<Option<Verdict>, String> {
     let resting = run.pictures.iter().filter(|p| p.t >= last.t - 0.3);
     let still = 1000.0 * most(resting.map(|p| (p.place(thing) - last.place(thing)).len())) < limits.still_mm;
 
-    // The other things: they are to be left as they were.
-    let others = run.bodies.iter().enumerate().filter(|(id, body)| body.is == "loose" && *id != thing);
+    // The other things: they are to be left as they were, but for a door that was to be opened.
+    let opened = |name: &str| task.opens.iter().any(|door| name.split('/').next() == Some(door));
+    let others = run.bodies.iter().enumerate().filter(|(id, body)| body.is == "loose" && *id != thing && !opened(&body.name));
     let around: Vec<String> = others
         .filter_map(|(id, body)| {
             let moved = 1000.0 * most(run.pictures.iter().map(|p| flat(p.place(id) - first.place(id))));

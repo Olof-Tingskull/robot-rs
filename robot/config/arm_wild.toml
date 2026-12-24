@@ -5,3 +5,4 @@ like = "robot/config/arm_hand.toml"
 
 [arm]
 haste = 2.5                     # GUESS
+behind_m = 0.5                  # it does not wait when the hand falls behind: what it runs into is to give way

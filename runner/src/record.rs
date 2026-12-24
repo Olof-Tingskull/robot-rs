@@ -65,7 +65,7 @@ pub fn save(
         "when": says("date", &["+%Y-%m-%d %H:%M:%S"]),
         "code": code_version(),
         "versions": versions(runner, systems, functions, data)?,
-        "task": scene.task.as_ref().map(|t| json!({ "take": t.take, "from": t.from, "move": t.r#move })),
+        "task": scene.task.as_ref().map(|t| json!({ "take": t.take, "from": t.from, "move": t.r#move, "opens": t.opens })),
         "errand": scene.errand,
         "seconds": pictures.last().map(|p| p["t"].clone()),
         "motors": runner.systems.iter().find_map(|system| system.told(&runner.state)),

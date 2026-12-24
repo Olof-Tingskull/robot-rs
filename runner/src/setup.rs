@@ -75,6 +75,9 @@ pub struct Task {
     pub from: String,
     /// How far to move it before putting it down (m).
     pub r#move: [f64; 3],
+    /// Doors that are opened on the way, and so may be moved.
+    #[serde(default)]
+    pub opens: Vec<String>,
 }
 
 /// Something to do about the house, and what is true when it is done.

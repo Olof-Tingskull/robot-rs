@@ -62,7 +62,8 @@ pub fn take(scene: &str, library: &Library, changes: &[(String, Value)]) -> Resu
 
 /// Does a recipe in a world that was just opened.
 pub fn follow(world: &World, library: &Library, recipe: &Recipe, stop: &AtomicBool) -> Result<(), String> {
-    // What takes one thing is given its grip as measured numbers; an errand has no such thing.
+    // What takes one thing is given its grip as measured numbers. An errand has no such thing, and what is done to a door on the way
+    // (the functions in `arm`) is not told of it.
     let takes = lock(world).scene().task.is_some();
     let mut script = String::from(if takes { "import { measure } from './library/hand/grip.ts';\n" } else { "" });
     for (at, (name, _)) in recipe.iter().enumerate() {
@@ -70,8 +71,9 @@ pub fn follow(world: &World, library: &Library, recipe: &Recipe, stop: &AtomicBo
         script += &format!("import {{ {name} as step{at} }} from './library/{file}';\n");
     }
     script += if takes { "const grip = measure();\n" } else { "" };
-    for (at, (_, numbers)) in recipe.iter().enumerate() {
-        script += &format!("step{at}({}{});\n", if takes { "grip, " } else { "" }, json!(numbers));
+    for (at, (name, numbers)) in recipe.iter().enumerate() {
+        let told = takes && !library.file_of(name).is_some_and(|file| file.starts_with("arm/"));
+        script += &format!("step{at}({}{});\n", if told { "grip, " } else { "" }, json!(numbers));
     }
     let (_, result) = run(world, library, &script, &mut json!({}), stop);
     result
